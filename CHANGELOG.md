@@ -1,5 +1,14 @@
 # Changelog
 
+## Tags, combos and abilities rework, stage 1 (28 November 2026)
+- **Sharper tags.** Fighters averaged 5.8 tags and three tags sat on over 110 of the 156 fighters, so tags rarely decided anything. Every fighter now carries only the 2 to 5 that define them (average 3.9). Tier caps drop from 9/7/6/5/4 to 5/5/4/4/3.
+- **Team combos.** 15 named bonuses, one per tag, for stacking fighters who share it: +10 at the number needed, +4 per extra fighter, capped at +18. Common tags need more (6 melee) and rare ones two (giant, heal, psychic). Player-only on the solo ladder, like duos; both teams in Versus.
+- **Six new ability kinds**: underdog, series bond, lone wolf, specialist, hunter and catalyst. 68 fighters move to them; "+X in one role" drops from 75 fighters to 7. Ability names are unchanged.
+- **Live preview on the build board.** Each open seat shows what the fighter in hand would add there and what it would switch on, the best seat is marked, seated fighters show points received from the team, abilities light up when their condition is met, and the combo bar shows what is paying and what is one fighter short. Works in Spin, Draft, Blind Draft and Auction.
+- The fighter editor offers the new kinds and checks that a specialist or catalyst names one of the fighter's own tags. The health check tests each new kind on and off, combo thresholds and caps, and that ladder squads earn no combo.
+- Balance after the change: random teams average 4.4 rungs (was 4.0), none clear the ladder, and a strong team still can. Ladder boosts are unchanged.
+- Stage 2 (abilities you trigger yourself) is not in this change.
+
 ## Auction rules moved into the database (28 November 2026)
 - Before, each browser worked out the auction's next state and sent it. A seated player with a modified game could send anything: extra money, a fighter they did not win, a lot closed the instant they bid. Now the browser sends only a move and the database applies the rules (`_auction_step`, `auction_act`).
 - The order of the lots is drawn by the database and kept private. Before, it followed from a seed in the room, so a player could work out every fighter still to come.

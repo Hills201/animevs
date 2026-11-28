@@ -27,9 +27,11 @@ const CHARACTERS = FIGHTERS;
 const byId = (id) => CHARACTERS.find((c) => c.id === id);
 const ALL_TAGS = ["melee","range","mobility","barrier","element","giant","aura","summon","speed","energy","stealth","psychic","regen","transform","heal"];
 // Max tags a character may hold, by tier (higher tier = more versatile).
-const TIER_TAG_CAP = { SS:9, S:7, A:6, B:5, C:4 };
+// Tags are kept few on purpose: a fighter holds only the ones that define them, so
+// role fit, counters and combos are real choices.
+const TIER_TAG_CAP = { SS:5, S:5, A:4, B:4, C:3 };
 const tagCapFor = (tier) => TIER_TAG_CAP[tier] || 4;
-const ABILITY_TYPE_LIST = ["role_synergy","counter_immune","tag_projection","rival_bonus","adaptable","clutch","aura_buff","overwhelm"];
+const ABILITY_TYPE_LIST = ["role_synergy","counter_immune","tag_projection","rival_bonus","adaptable","clutch","aura_buff","overwhelm","underdog","series_bond","lone_wolf","specialist","hunter","catalyst"];
 
 // ─── LADDER (10 rungs) ─────────────────────────────────────────────────────
 const LADDER = [
@@ -183,7 +185,112 @@ const ABILITY_INFO = {
   clutch:         (a) => `+${a.x} rating on rungs 6-10`,
   aura_buff:      (a) => `+${a.x} to neighboring roles`,
   overwhelm:      (a) => `+${a.x} if your highest-rated fighter`,
+  underdog:       (a) => `+${a.x} if your lowest-rated fighter`,
+  series_bond:    (a) => `+${a.x} per teammate from their series (up to 2)`,
+  lone_wolf:      (a) => `+${a.x} if nobody else is from their series`,
+  specialist:     (a) => `+${a.x} if your only ${a.tag} fighter`,
+  hunter:         (a) => `+${a.x} vs teams with 2+ ${a.tag}`,
+  catalyst:       (a) => `Counts twice toward the ${comboFor(a.tag)?.name || a.tag} combo`,
 };
+// Abilities that depend on the rest of the team or on the opponent, worked out for one
+// member. Returns the points the ability adds right now (0 if it is not switched on).
+// `synergy:false` (the ladder's opponent side) turns off the same-series bond, for the
+// same reason ladder squads earn no duo bonus: they are all one series by design.
+function teamAbilityBonus(member, chars, oppChars, ctx = {}) {
+  const c = member.character, ab = c.ability;
+  if (!ab) return 0;
+  const x = ab.x || 0;
+  const mates = chars.filter((o) => o.series === c.series).length - 1;
+  switch (ab.type) {
+    case "underdog":    return c.rating === Math.min(...chars.map((o) => o.rating)) ? x : 0;
+    case "series_bond": return ctx.synergy === false ? 0 : x * Math.min(2, Math.max(0, mates));
+    case "lone_wolf":   return mates === 0 ? x : 0;
+    case "specialist":  return c.tags.includes(ab.tag) && tagCount(chars, ab.tag) === 1 ? x : 0;
+    case "hunter":      return tagCount(oppChars || [], ab.tag) >= 2 ? x : 0;
+    default:            return 0;
+  }
+}
+
+// ─── TEAM COMBOS ────────────────────────────────────────────────────────────
+// Stack enough fighters who share a tag and the team earns a named bonus. The more
+// common the tag, the more of it a combo needs. A fighter with the "catalyst" ability
+// counts twice toward their tag's combo. Like duos, combos are the PLAYER'S bonus on
+// the solo ladder; in Versus both teams earn them.
+const COMBO_BASE = 10, COMBO_STEP = 4, COMBO_MAX = 18;
+const COMBOS = [
+  { tag:"melee",     need:6, name:"Brawl" },
+  { tag:"range",     need:5, name:"Firing Line" },
+  { tag:"speed",     need:4, name:"Blitz" },
+  { tag:"element",   need:4, name:"Elemental Storm" },
+  { tag:"aura",      need:4, name:"Overwhelming Presence" },
+  { tag:"energy",    need:4, name:"Power Surge" },
+  { tag:"mobility",  need:4, name:"Hit and Run" },
+  { tag:"transform", need:3, name:"Final Forms" },
+  { tag:"regen",     need:3, name:"Undying" },
+  { tag:"barrier",   need:3, name:"Iron Wall" },
+  { tag:"summon",    need:3, name:"Legion" },
+  { tag:"stealth",   need:3, name:"Shadow Ops" },
+  { tag:"giant",     need:2, name:"Colossi" },
+  { tag:"heal",      need:2, name:"Field Hospital" },
+  { tag:"psychic",   need:2, name:"Mind Games" },
+];
+const comboFor = (tag) => COMBOS.find((k) => k.tag === tag);
+// Every combo with how far along the team is. `on` marks the ones that pay.
+function comboProgress(team) {
+  const clean = team.filter(Boolean);
+  const chars = clean.map((m) => m.character);
+  return COMBOS.map((k) => {
+    const catalysts = chars.filter((c) => c.ability && c.ability.type === "catalyst" && c.ability.tag === k.tag && c.tags.includes(k.tag)).length;
+    const count = tagCount(chars, k.tag) + catalysts;
+    const on = count >= k.need;
+    return { ...k, count, on, bonus: on ? Math.min(COMBO_MAX, COMBO_BASE + (count - k.need) * COMBO_STEP) : 0, label: k.name };
+  });
+}
+const activeCombos = (team) => comboProgress(team).filter((k) => k.on);
+
+// What a team is worth before it meets an opponent: seats, auras, team abilities, duos
+// and combos. Counters, hunters and rung bonuses need an opponent and are left out.
+function teamPreviewTotal(list) {
+  const clean = list.filter(Boolean);
+  return clean.length ? Math.round(squadScore(clean, [], 1, {}).total) : 0;
+}
+// Live preview for the build board: what seating `character` in `roleId` would add to
+// the team as it stands, and the named things it would switch on.
+function placementPreview(team, character, roleId) {
+  const before = ROLES.map((r) => team[r.id]).filter(Boolean);
+  const after = [...before, { character, roleId }];
+  const gain = teamPreviewTotal(after) - teamPreviewTotal(before);
+  const names = (list, key) => new Set(list.map(key));
+  const hadCombos = names(activeCombos(before), (k) => k.tag);
+  const hadDuos = names(activeDuos(before), (d) => d.a + d.b);
+  const unlocks = [
+    ...activeCombos(after).filter((k) => !hadCombos.has(k.tag)).map((k) => `${k.name} combo`),
+    ...activeDuos(after).filter((d) => !hadDuos.has(d.a + d.b)).map((d) => d.label),
+  ];
+  return { gain, unlocks };
+}
+// For each seated fighter: the points they are getting from the team right now (auras
+// received plus their own team ability), and whether their ability is switched on.
+function teamBonusByRole(team) {
+  const clean = ROLES.map((r) => team[r.id]).filter(Boolean);
+  const chars = clean.map((m) => m.character);
+  const aura = auraTargets(clean);
+  const maxRating = chars.length ? Math.max(...chars.map((c) => c.rating)) : 0;
+  const out = {};
+  for (const m of clean) {
+    const own = teamAbilityBonus(m, chars, [], {});
+    const top = m.character.ability && m.character.ability.type === "overwhelm" && m.character.rating === maxRating ? (m.character.ability.x || 0) : 0;
+    const seatOn = seatRating(m.character, m.roleId) - m.character.rating - roleFit(m.character, m.roleId).bonus > 0;
+    const t = m.character.ability ? m.character.ability.type : "";
+    // true/false for abilities the board can judge; null for ones that wait for the fight
+    const on = ["hunter", "clutch", "counter_immune", "tag_projection", "rival_bonus"].includes(t) ? null
+      : t === "aura_buff" ? ROLES.some((r, i) => Math.abs(i - ROLES.findIndex((q) => q.id === m.roleId)) === 1 && team[r.id])
+      : t === "catalyst" ? true
+      : own > 0 || top > 0 || seatOn;
+    out[m.roleId] = { bonus: (aura[m.roleId] || 0) + own + top, on };
+  }
+  return out;
+}
 function abilityText(ab) {
   if (!ab) return "";
   const fn = ABILITY_INFO[ab.type];
@@ -398,6 +505,8 @@ function squadScore(myTeam, oppChars, boost = 1, ctx = {}) {
     const isHighest = m.character.rating === maxRating;
     let r = fittedRatingWithAbility(m, { rungNumber, isHighest });
     if (aura[m.roleId]) r += aura[m.roleId]; // receive neighbor aura
+    const teamBonus = teamAbilityBonus(m, chars, oppChars, ctx);
+    if (teamBonus) { r += teamBonus; abilityNotes.push(`${m.character.ability.name}`); }
     base += r;
     const ab = m.character.ability;
     if (ab) {
@@ -426,7 +535,10 @@ function squadScore(myTeam, oppChars, boost = 1, ctx = {}) {
   // Synergy: on by default; the ladder's opponent side passes synergy:false.
   const duoDetails = ctx.synergy === false ? [] : activeDuos(clean);
   const duoBonus = duoDetails.reduce((sum, d) => sum + d.bonus, 0);
-  return { total: base + bonus + duoBonus, base, bonus, duoBonus, duoDetails,
+  const comboDetails = ctx.synergy === false ? [] : activeCombos(clean);
+  const comboBonus = comboDetails.reduce((sum, k) => sum + k.bonus, 0);
+  return { total: base + bonus + duoBonus + comboBonus, base, bonus, duoBonus, duoDetails,
+    comboBonus, comboDetails, combos: comboDetails.map((k) => k.label),
     duos: duoDetails.map((d) => d.label), edges, edgeDetails,
     abilityNotes: [...new Set(abilityNotes)], hasImmunity };
 }
@@ -1050,7 +1162,7 @@ function SystemGuideModal({ onClose }) {
     { id:"signature",label:"Signature" },
     { id:"counters", label:"Counters" },
     { id:"synergy",  label:"Synergy" },
-    { id:"tiers",    label:"Tier Caps" },
+    { id:"tiers",    label:"Tags & Combos" },
   ];
 
   return (
@@ -1261,7 +1373,7 @@ function GuideTiers() {
     <div>
       <GuideSection title="Tier tag caps">
         <p className="c" style={{ fontSize:13, color:"#d6d3d1", lineHeight:1.6, marginBottom:14 }}>
-          A fighter's tier limits how many combat tags they can carry — higher tiers are more versatile and can trigger more counter edges at once. Counter relationships are also tiered: some are situational, some core, and some strong, which changes their starting reward.
+          Every fighter carries only the few tags that define them, and their tier limits how many. Tags decide three things: which roles a fighter fits, which counters your team wins, and which team combos you can build.
         </p>
         <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
           {tiers.map((x) => (
@@ -1272,10 +1384,18 @@ function GuideTiers() {
           ))}
         </div>
       </GuideSection>
-      <GuideSection title="Why it matters">
-        <p className="c" style={{ fontSize:13, color:"#a8a29e", lineHeight:1.6 }}>
-          An SS-tier fighter carrying 9 tags can plug into far more counter matchups than a C-tier fighter capped at 4 — part of what makes top-tier fighters worth their higher draft cost. Counter Immunity now blocks the strongest active counter rather than whichever relationship happens to appear first.
+      <GuideSection title="Team combos">
+        <p className="c" style={{ fontSize:13, color:"#d6d3d1", lineHeight:1.6, marginBottom:14 }}>
+          Stack enough fighters who share a tag and your team earns a named bonus: +{COMBO_BASE} when you reach the number needed, +{COMBO_STEP} for each fighter beyond it, up to +{COMBO_MAX}. A fighter with a Catalyst ability counts twice. The build board shows which combos are on and which are one fighter short. On the solo ladder combos are yours alone; in Versus both teams earn them.
         </p>
+        <div style={{ display:"flex", flexDirection:"column", gap:6 }}>
+          {COMBOS.map((k) => (
+            <div key={k.tag} style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, padding:"9px 12px", borderRadius:8, background:"rgba(255,255,255,0.03)" }}>
+              <span style={{ display:"flex", alignItems:"center", gap:8, minWidth:0 }}><Tag t={k.tag} small /><b className="c" style={{ fontSize:13, color:"#f5f5f4" }}>{k.name}</b></span>
+              <span className="c" style={{ fontSize:13, color:"#a8a29e", flexShrink:0 }}><b style={{color:"#f5f5f4"}}>{k.need}</b> fighters</span>
+            </div>
+          ))}
+        </div>
       </GuideSection>
     </div>
   );
@@ -1903,7 +2023,8 @@ function HomeAbout() {
           <li style={li}><b style={b}>Role fit.</b> Each role looks for certain tags. Two or more matching tags is a perfect fit (+15), one is a good fit (+5) and none is a misfit (+0). A fighter's signature role always counts as a perfect fit and adds a further +10.</li>
           <li style={li}><b style={b}>Counters.</b> There are {COUNTERS.length} tag match-ups, such as {sample.win} beating {sample.lose}. If your team carries more of the winning tag than the rival carries of the losing one, that match-up pays {ctrMin} to {ctrMax} points.</li>
           <li style={li}><b style={b}>Synergy.</b> {DUOS.length} pairs from the source material (family, mentors and students, sworn rivals) pay +{DUO_BONUS} each when both fighters are on your squad.</li>
-          <li style={li}><b style={b}>Abilities.</b> Every fighter has one. Some add rating in a particular role or on the later rungs, some lift the roles next to them, and some cancel the rival's strongest counter.</li>
+          <li style={li}><b style={b}>Combos.</b> Stack enough fighters who share a tag, such as {COMBOS.find((k) => k.tag === "element").need} element fighters for {COMBOS.find((k) => k.tag === "element").name}, and the team earns +{COMBO_BASE} to +{COMBO_MAX}.</li>
+          <li style={li}><b style={b}>Abilities.</b> Every fighter has one. Some reward who else is on your team (a crewmate from the same series, or being the only one with a tag), some hunt a tag on the rival squad, some lift the roles next to them, and some cancel the rival's strongest counter.</li>
         </ul>
         <p style={p}>
           The ladder gets harder as you climb: each rung scales the rival squad's strength, from ×{Math.min(...boosts).toFixed(2)} on
@@ -1946,11 +2067,16 @@ function Tag({ t, small }) {
 function SideTitle({ children }) {
   return <div className="c" style={{ textTransform:"uppercase", letterSpacing:"0.25em", fontSize:12, fontWeight:700, color:RED, borderBottom:"1px solid rgba(255,255,255,0.12)", paddingBottom:6 }}>{children}</div>;
 }
-function AbilityChip({ ability, small }) {
+// `on` is only passed on the build board: true = switched on right now, false = its
+// condition is not met yet, null/undefined = no live state to show.
+function AbilityChip({ ability, small, on }) {
   if (!ability) return null;
+  const lit = on === true, dim = on === false;
   return (
-    <div style={{ display:"inline-flex", alignItems:"center", gap:6, padding: small?"2px 8px":"4px 10px", borderRadius:8,
-      background:"rgba(168,85,247,0.12)", border:"1px solid rgba(168,85,247,0.4)", maxWidth:"100%" }}>
+    <div title={lit ? "Active" : dim ? "Not active yet" : undefined} style={{ display:"inline-flex", alignItems:"center", gap:6, padding: small?"2px 8px":"4px 10px", borderRadius:8,
+      background: lit ? "rgba(168,85,247,0.26)" : "rgba(168,85,247,0.12)", border: lit ? "1px solid rgba(216,180,254,0.9)" : dim ? "1px dashed rgba(168,85,247,0.4)" : "1px solid rgba(168,85,247,0.4)",
+      boxShadow: lit ? "0 0 12px -2px rgba(168,85,247,0.8)" : "none", opacity: dim ? 0.72 : 1, maxWidth:"100%" }}>
+      {lit && <span className="c" style={{ fontSize:10, fontWeight:800, color:"#e9d5ff", letterSpacing:"0.08em" }}>ON</span>}
       <span style={{ fontSize: small?11:12, filter:"grayscale(.2)" }}>✦</span>
       <span className="c" style={{ fontWeight:700, fontSize: small?12:13, color:"#d8b4fe" }}>{ability.name}</span>
       <span className="c" style={{ fontSize: small?10:11, color:"#a8a29e" }}>· {abilityText(ability)}</span>
@@ -1969,7 +2095,7 @@ function SignatureHint({ character }) {
 }
 
 // role slot chip used by both modes
-function RoleSlot({ role, member, active, onClick, disabled }) {
+function RoleSlot({ role, member, active, onClick, disabled, live=null, preview=null }) {
   const fit = member ? roleFit(member.character, role.id) : null;
   const fitColor = fit ? (fit.tone==="great"?"#22c55e":fit.tone==="good"?"#eab308":"#ef4444") : "#57534e";
   const seat = member ? seatRating(member.character, role.id) : 0;
@@ -2000,10 +2126,20 @@ function RoleSlot({ role, member, active, onClick, disabled }) {
             <div className="c" style={{ fontSize:11, fontWeight:700, color:fitColor, textTransform:"uppercase", letterSpacing:"0.05em", marginBottom:2 }}>{fit.label}</div>
             <div className="c" style={{ fontSize:11, color:"#948e89", marginBottom:4 }}>
               {member.character.rating} base{fit.bonus>0 && ` + ${fit.bonus} fit`}{seatExtra>0 && ` + ${seatExtra} ability`} = {seat}
+              {live && live.bonus > 0 && <b style={{ color:"#d8b4fe" }}> · +{live.bonus} from team</b>}
             </div>
             <div className="slotTags" style={{ display:"flex", gap:4, flexWrap:"wrap" }}>{member.character.tags.map((t)=><Tag key={t} t={t} small />)}</div>
           </div>
-          <AbilityChip ability={member.character.ability} small />
+          <AbilityChip ability={member.character.ability} small on={live ? live.on : undefined} />
+        </div>
+      ) : preview ? (
+        <div style={{ marginTop:6 }}>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", gap:8 }}>
+            <span className="c" style={{ fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.05em", color: preview.tone==="great"?"#22c55e":preview.tone==="good"?"#eab308":"#ef4444" }}>{preview.label}</span>
+            <span className="a" style={{ fontSize:20, color: preview.best ? "#4ade80" : "#e7e5e4" }}>+{preview.gain}</span>
+          </div>
+          {preview.unlocks.length > 0 && <div className="c" style={{ fontSize:11, color:"#fbbf24", fontWeight:700, marginTop:2 }}>Switches on {preview.unlocks.join(", ")}</div>}
+          {preview.best && <div className="c" style={{ fontSize:10, color:"#4ade80", textTransform:"uppercase", letterSpacing:"0.12em", marginTop:2 }}>Best seat</div>}
         </div>
       ) : (
         <div className="c" style={{ fontSize:12, color:"#8c8681", textTransform:"uppercase", letterSpacing:"0.15em", marginTop:4 }}>
@@ -2102,6 +2238,9 @@ function BattleSequence({ team, run, onDone }) {
             )}
             {cur.me.duos && cur.me.duos.length > 0 && (
               <div className="c" style={{ fontSize:12, color:"#fbbf24", marginTop:4 }}>+{cur.me.duoBonus} synergy · {cur.me.duos.join(", ")}</div>
+            )}
+            {cur.me.combos && cur.me.combos.length > 0 && (
+              <div className="c" style={{ fontSize:12, color:"#fbbf24", marginTop:4 }}>+{cur.me.comboBonus} combos · {cur.me.combos.join(", ")}</div>
             )}
           </div>
         )}
@@ -2293,6 +2432,7 @@ function ClimbResult({ team, onReplay, replayLabel }) {
                   <div className="a" style={{ fontSize:24, color:"#f5f5f4" }}>{r.me.total.toFixed(0)}</div>
                   {Math.round(r.me.base - teamSeatTotal(team)) > 0 && <div style={{ fontSize:10, color:"#c4b5fd", lineHeight:1.3 }}>+{Math.round(r.me.base - teamSeatTotal(team))} abilities{r.me.abilityNotes.length ? ` (${r.me.abilityNotes.join(", ")})` : ""}</div>}
                   {r.me.edges.length>0 && <div style={{ fontSize:10, color:"#6ee7b7", lineHeight:1.3 }}>+{r.me.bonus} {r.me.edges.join(", ")}</div>}
+                  {r.me.combos && r.me.combos.length>0 && <div style={{ fontSize:10, color:"#fbbf24", lineHeight:1.3 }}>+{r.me.comboBonus} {r.me.combos.join(", ")} combo{r.me.combos.length>1?"s":""}</div>}
                   {r.me.duos && r.me.duos.length>0 && <div style={{ fontSize:10, color:"#fbbf24", lineHeight:1.3 }}>+{r.me.duoBonus} {r.me.duos.join(", ")}</div>}
                 </div>
                 <div className="a" style={{ color:"#8c8681" }}>VS</div>
@@ -2321,18 +2461,24 @@ function SynergyStrip({ team, activeChar }) {
   const placed = ROLES.map((r) => team[r.id]).filter(Boolean);
   const active = activeDuos(placed);
   const potential = potentialDuos(activeChar, placed);
-  if (active.length === 0 && potential.length === 0) return null;
+  // Combos: the ones paying now, and the ones the team is one fighter short of.
+  const progress = comboProgress(placed);
+  const combosOn = progress.filter((k) => k.on);
+  const combosNear = progress.filter((k) => !k.on && k.count >= 1 && k.need - k.count === 1);
+  const comboPts = combosOn.reduce((n, k) => n + k.bonus, 0);
+  if (active.length === 0 && potential.length === 0 && combosOn.length === 0 && combosNear.length === 0) return null;
   const AMBER = "#fbbf24";
+  const lit = active.length > 0 || combosOn.length > 0;
   return (
     <div style={{ marginTop:14, padding:"10px 12px", borderRadius:12,
-      border:`1px solid ${active.length ? "rgba(251,191,36,0.35)" : "rgba(255,255,255,0.12)"}`,
-      background: active.length ? "rgba(251,191,36,0.07)" : "rgba(255,255,255,0.03)" }}>
+      border:`1px solid ${lit ? "rgba(251,191,36,0.35)" : "rgba(255,255,255,0.12)"}`,
+      background: lit ? "rgba(251,191,36,0.07)" : "rgba(255,255,255,0.03)" }}>
       <div style={{ display:"flex", alignItems:"baseline", justifyContent:"space-between", gap:8 }}>
-        <span className="c" style={{ fontSize:11, textTransform:"uppercase", letterSpacing:"0.15em", color: active.length ? AMBER : "#78716c", fontWeight:700 }}>
-          Squad Synergy
+        <span className="c" style={{ fontSize:11, textTransform:"uppercase", letterSpacing:"0.15em", color: lit ? AMBER : "#a8a29e", fontWeight:700 }}>
+          Duos &amp; Combos
         </span>
-        {active.length > 0 && (
-          <span className="a" style={{ fontSize:16, color:AMBER }}>+{active.length * DUO_BONUS}</span>
+        {lit && (
+          <span className="a" style={{ fontSize:16, color:AMBER }}>+{active.length * DUO_BONUS + comboPts}</span>
         )}
       </div>
 
@@ -2359,7 +2505,22 @@ function SynergyStrip({ team, activeChar }) {
         </div>
       )}
 
-      {active.length === 0 && potential.length === 0 && null}
+      {(combosOn.length > 0 || combosNear.length > 0) && (
+        <div style={{ display:"flex", flexWrap:"wrap", gap:5, marginTop:8 }}>
+          {combosOn.map((k) => (
+            <span key={k.tag} className="c" style={{ fontSize:11, fontWeight:700, padding:"3px 8px", borderRadius:999,
+              background:"rgba(251,191,36,0.16)", color:AMBER, border:"1px solid rgba(251,191,36,0.3)" }}>
+              {k.name} · {k.count} {k.tag} +{k.bonus}
+            </span>
+          ))}
+          {combosNear.map((k) => (
+            <span key={k.tag} className="c" style={{ fontSize:11, fontWeight:700, padding:"3px 8px", borderRadius:999,
+              background:"rgba(255,255,255,0.05)", color:"#d6d3d1", border:"1px dashed rgba(255,255,255,0.28)" }}>
+              {k.name} · {k.count}/{k.need} {k.tag}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -2370,6 +2531,15 @@ function SpinStage({
   accent=RED, hud=null, quickPlace=true,
 }) {
   const openRoles = ROLES.filter((r) => !team[r.id]);
+  // Live preview: what the fighter in hand would add in each open seat, and what every
+  // seated fighter is getting from the team right now.
+  const previews = {};
+  if (activeChar && !allFilled) {
+    for (const r of openRoles) previews[r.id] = { ...placementPreview(team, activeChar, r.id), ...roleFit(activeChar, r.id) };
+    const top = Math.max(...openRoles.map((r) => previews[r.id].gain));
+    if (openRoles.length > 1) for (const r of openRoles) previews[r.id].best = previews[r.id].gain === top && openRoles.some((o) => previews[o.id].gain < top);
+  }
+  const live = teamBonusByRole(team);
   return (
     <div className="tIn">
       <div style={{ display:"grid", gridTemplateColumns:"minmax(0,1fr)", gap:20 }} className="spinGrid">
@@ -2409,17 +2579,20 @@ function SpinStage({
                 {openRoles.map((r) => {
                   const f = roleFit(activeChar, r.id);
                   const fc = f.tone==="great" ? "#22c55e" : f.tone==="good" ? "#eab308" : "#ef4444";
+                  const pv = previews[r.id];
                   return (
                     <button key={r.id} onClick={() => onPlace(r.id)} className="c hov"
                       style={{ textAlign:"left", padding:"9px 10px", borderRadius:10, cursor:"pointer", color:"#e7e5e4", minWidth:0,
                         border:`1px solid ${r.color}66`, background:"rgba(0,0,0,0.32)" }}>
                       <span style={{ display:"flex", alignItems:"center", gap:6 }}>
                         <span style={{ height:8, width:8, borderRadius:99, background:r.color, flexShrink:0 }} />
-                        <span style={{ fontWeight:700, fontSize:15, color:"#f5f5f4", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{r.name}</span>
+                        <span style={{ fontWeight:700, fontSize:15, color:"#f5f5f4", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", flex:1, minWidth:0 }}>{r.name}</span>
+                        {pv && <span className="a" style={{ fontSize:16, color: pv.best ? "#4ade80" : "#e7e5e4", flexShrink:0 }}>+{pv.gain}</span>}
                       </span>
                       <span style={{ display:"block", fontSize:11, fontWeight:700, color:fc, textTransform:"uppercase", letterSpacing:"0.05em", marginTop:3 }}>
                         {f.label}{activeChar.role === r.id && !/signature/i.test(f.label) ? " · ★" : ""}
                       </span>
+                      {pv && pv.unlocks.length > 0 && <span style={{ display:"block", fontSize:10, fontWeight:700, color:"#fbbf24", marginTop:2 }}>+ {pv.unlocks.join(", ")}</span>}
                     </button>
                   );
                 })}
@@ -2440,6 +2613,7 @@ function SpinStage({
               return (
                 <div key={role.id} style={{ gridColumn: (i === ROLES.length - 1 && ROLES.length % 2 === 1 ? "1 / -1" : "auto"), minWidth:0 }}>
                   <RoleSlot role={role} member={member} active={canPlace} disabled={!canPlace}
+                    live={member ? live[role.id] : null} preview={canPlace ? previews[role.id] : null}
                     onClick={() => canPlace && onPlace(role.id)} />
                 </div>
               );
