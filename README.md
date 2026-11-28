@@ -97,9 +97,35 @@ Checks roster data, share-link codec order, duo synergies, NaN safety, ladder di
 
 ## Editing the roster
 
-All characters live in the `CHARACTERS` array at the top of `src/App.jsx`. Edit them there, then run `node healthcheck.mjs` before you push. New characters must be appended to the end of `CODEC_IDS`, never inserted, or existing share links will point at the wrong fighters.
+The fighters live in `src/fighters.json`, one fighter per line.
 
-A new character also needs two entries in `src/animeFacts.js`: a row in `CHARACTER_FACTS` (the Daily puzzle's clues) and a line in `DAILY_ADDED` with the date you added it, for example `["new-fighter-id", "2026-12-01"]`. The Daily answer follows a frozen order (`DAILY_DECK`); a new character waits for the current cycle to finish and then joins the end of every later cycle, so upcoming puzzles never reshuffle or repeat early. The health check fails if either entry is missing.
+### The fighter editor
+
+Open the site with `?edit` on the end (for example `https://www.animevs.app/?edit`). It is not linked from the game.
+
+- Search a fighter and change the rating, cost, tier, signature role, tags or ability.
+- **Review & save** lists the changes in words and runs a balance check: how far 300 random teams climb before and after.
+- **Save** makes one commit to `main`. Vercel then rebuilds, and the editor shows when the change is live, or that the build failed, with an **Undo this save** button.
+
+Without a token the editor is a sandbox: you can try edits and run the balance check, but not save. To save, create a GitHub fine-grained access token (GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens) limited to this repository, with **Contents: Read and write** and **Commit statuses: Read-only**, and paste it into the editor. It is kept in that browser only and sent only to GitHub. Give it an expiry date; anyone who has it can change this repository.
+
+### The build is the gate
+
+`npm run build` runs `healthcheck.mjs` first. If a roster breaks the game's rules (a ladder that luck can clear, one that cannot be cleared at all, an invalid fighter) the build fails, Vercel does not deploy it, and the live site keeps running the previous version.
+
+### By hand
+
+You can also edit `src/fighters.json` directly, then run `node healthcheck.mjs` before you push.
+
+### Adding a fighter
+
+The editor changes existing fighters only. A new fighter also needs:
+
+- its id appended to the end of `CODEC_IDS` in `src/App.jsx`, never inserted, or existing share links will point at the wrong fighters;
+- a row in `CHARACTER_FACTS` in `src/animeFacts.js` (the Daily puzzle's clues);
+- a line in `DAILY_ADDED` in `src/animeFacts.js` with the date you added it, for example `["new-fighter-id", "2026-12-01"]`. The Daily answer follows a frozen order (`DAILY_DECK`); a new fighter waits for the current cycle to finish and then joins the end of every later cycle.
+
+The health check fails if any of these is missing.
 
 ## Notes
 

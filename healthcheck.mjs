@@ -37,7 +37,9 @@ if (a < 0 || b <= a) {
   process.exit(1);
 }
 const tmp = path.join(os.tmpdir(), `animevs-${Date.now()}.mjs`);
-fs.writeFileSync(tmp, raw.slice(a, b) + `
+// The roster is its own JSON file; the sliced logic expects it as FIGHTERS.
+const FIGHTERS_JSON = fs.readFileSync(path.join(path.dirname(SRC), "fighters.json"), "utf8");
+fs.writeFileSync(tmp, "const FIGHTERS = " + FIGHTERS_JSON + ";\n" + raw.slice(a, b) + `
 export { CHARACTERS, LADDER, ROLES, BUDGET, PICKS, DUOS, DUO_BONUS, CODEC_IDS,
   byId, tagCapFor, roleFit, fittedRating, squadScore, autoAssign, resolveRung,
   resolvePvP, activeDuos, encodeTeam, decodeTeam, encodeResult, decodeResult,
