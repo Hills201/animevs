@@ -18,19 +18,11 @@ import {
   SpinStage,
   Tag,
   TierBadge,
-  auctionBid,
   auctionClockMs,
-  auctionExpire,
-  auctionFold,
-  auctionJoin,
   auctionKey,
   auctionLot,
   auctionMaxBid,
-  auctionNew,
-  auctionNext,
-  auctionOpen,
   auctionOther,
-  auctionStart,
   auctionTeamValid,
   byId,
   copyText,
@@ -83,6 +75,19 @@ function forgetSeatKey(kind, code) {
   try { sessionStorage.removeItem(name); } catch (e) {}
 }
 const NO_SEAT = "This tab no longer holds a seat in that room. Start a new match.";
+
+// The auction's fighter list as the database sees it, and its fingerprint. The host
+// sends the list when creating a room; the database publishes the fingerprint so the
+// guest's game can check both players have the same fighters at the same prices.
+const auctionRoster = () => CHARACTERS.map((c) => ({ id: c.id, cost: c.cost }));
+async function auctionRosterSig() {
+  try {
+    const text = auctionRoster().sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0)).map((c) => `${c.id}:${c.cost}`).join(",");
+    const hash = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+  } catch (e) { return null; }   // no Web Crypto here: skip the check
+}
+const ROSTER_MISMATCH = "This room was made with a different version of the game. Both players should reload the page, then create a new room.";
 
 function PresenceDot({ label, ready }) {
   return (
@@ -609,14 +614,14 @@ function AuctionMode({ onExit }) {
     if (!supabaseConfigured) { setErr("Supabase is not configured in this deployment."); return; }
     for (let attempt = 0; attempt < 4; attempt++) {
       const c = genRoomCode();
-      const { data, error } = await supabase.rpc("auction_create", { p_code: c, p_token: seatKey("auction", c), p_state: auctionNew((Math.random() * 1e9) | 0) });
-      if (error) { forgetSeatKey("auction", c); setErr(/auction_create|auction_rooms/.test(error.message) ? "The auction database isn't set up yet. Run the SQL in supabase-auction.sql." : error.message); return; }
+      const { data, error } = await supabase.rpc("auction_new", { p_code: c, p_token: seatKey("auction", c), p_roster: auctionRoster() });
+      if (error) { forgetSeatKey("auction", c); setErr(/auction_new|auction_rooms/.test(error.message) ? "The auction database isn't set up yet. Run the SQL in supabase-auction.sql." : error.message); return; }
       if (data && data.seat) { enter(c, "a", data.room); return; }
       forgetSeatKey("auction", c);   // that code was already taken: try another
     }
     setErr("Couldn't create a room. Please try again.");
   }
-  async function joinRoom(raw, attempt = 0) {
+  async function joinRoom(raw) {
     if (!supabaseConfigured) { setErr("Supabase is not configured in this deployment."); return; }
     const c = String(raw || "").trim().toUpperCase();
     if (!c) return;
@@ -627,10 +632,10 @@ function AuctionMode({ onExit }) {
     // The database decides the seat from this tab's key: the seat it already holds (a
     // reload or reconnect), or seat B while the lobby still has one free.
     const hadKey = (() => { try { return !!sessionStorage.getItem(`animevs:seat-key:auction:${c}`); } catch (e) { return false; } })();
-    const next = auctionJoin(data.state) || data.state;
-    const { data: seated, error: e2 } = await supabase.rpc("auction_join", { p_code: c, p_token: seatKey("auction", c), p_version: data.version, p_state: next });
+    const sig = await auctionRosterSig();
+    if (sig && data.state && data.state.roster && data.state.roster !== sig) { if (!hadKey) forgetSeatKey("auction", c); setErr(ROSTER_MISMATCH); return; }
+    const { data: seated, error: e2 } = await supabase.rpc("auction_sit", { p_code: c, p_token: seatKey("auction", c) });
     if (e2) { setErr(e2.message); return; }
-    if (seated && seated.stale) { if (attempt < 3) return joinRoom(raw, attempt + 1); setErr("Couldn't take the seat. Try again."); return; }
     if (!seated || !seated.seat) { if (!hadKey) forgetSeatKey("auction", c); setErr("That room already has two players."); return; }
     enter(c, seated.seat, seated.room);
   }
@@ -661,22 +666,22 @@ function AuctionMode({ onExit }) {
     return () => { alive = false; clearInterval(poll); supabase.removeChannel(channel); };
   }, [code, me]);
 
-  // ── compare-and-set write. fn(freshState) -> nextState | null ──
-  async function commit(fn) {
-    for (let i = 0; i < 5; i++) {
-      const cur = rowRef.current;
-      if (!cur) return false;
-      const next = fn(cur.state);
-      if (!next) return false;
-      const { data, error } = await supabase.rpc("auction_commit", { p_code: cur.code, p_token: seatKey("auction", cur.code), p_version: cur.version, p_state: next });
-      if (error) { setErr(error.message); return false; }
-      if (!data) { setErr(NO_SEAT); return false; }                       // not one of this room's two seats
-      const fresh = data.room;
-      if (!data.stale) { rowRef.current = fresh; setRow(fresh); return true; }
-      // someone else's change landed first: take the newer room and let fn decide again
-      if (fresh && fresh.version > cur.version) { rowRef.current = fresh; setRow(fresh); } else return false;
-    }
-    return false;
+  // ── moves ──
+  // The browser never writes the auction itself. It sends a move and the database, which
+  // holds the rules, the order of the lots and the clocks, works out what happens.
+  // `k` is the "phase:lot:seq" the move was made against; a move against an out-of-date
+  // screen changes nothing. Resolves to "ok", "stale", "refused", "error", or
+  // { early: ms } when a clock has not run out yet.
+  async function act(action, amount = null, k = null) {
+    const cur = rowRef.current;
+    if (!cur) return "error";
+    const { data, error } = await supabase.rpc("auction_act", { p_code: cur.code, p_token: seatKey("auction", cur.code), p_key: k || auctionKey(cur.state), p_action: action, p_amount: amount });
+    if (error) { setErr(error.message); return "error"; }
+    if (!data) { setErr(NO_SEAT); return "error"; }                      // not one of this room's two seats
+    const fresh = data.room, held = rowRef.current;
+    if (fresh && held && fresh.version >= held.version) { rowRef.current = fresh; setRow(fresh); }
+    if (data.early) return { early: Number(data.early) || 0 };
+    return data.stale ? "stale" : data.refused ? "refused" : "ok";
   }
 
   // ── clocks ──
@@ -697,14 +702,19 @@ function AuctionMode({ onExit }) {
   React.useEffect(() => {
     if (!timed || !me || !clock.deadline) return undefined;
     const k = key;
-    const go = () => commit((f) => {
-      if (auctionKey(f) !== k) return null;
-      return f.phase === "spin" ? auctionOpen(f) : f.phase === "bid" ? auctionExpire(f) : f.phase === "sold" ? auctionNext(f) : null;
-    });
+    const phase = s.phase;
+    let alive = true, t3 = null;
+    const go = async () => {
+      const cur = rowRef.current;
+      if (!alive || !cur || auctionKey(cur.state) !== k) return;
+      const r = await act(phase === "spin" ? "open" : phase === "bid" ? "expire" : "next", null, k);
+      // The database keeps the real clock. If ours ran fast, ask again when it says.
+      if (alive && r && r.early !== undefined) { clearTimeout(t3); t3 = setTimeout(go, r.early + 120); }
+    };
     const grace = me === "a" ? 350 : 1000;
     const t1 = setTimeout(go, Math.max(0, clock.deadline + grace - Date.now()));
     const t2 = setTimeout(go, Math.max(0, clock.deadline + grace + 3000 - Date.now()));
-    return () => { clearTimeout(t1); clearTimeout(t2); };
+    return () => { alive = false; clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, [key, me]);
   // The reel spins on every new lot, then reveals the fighter.
   React.useEffect(() => {
@@ -744,13 +754,11 @@ function AuctionMode({ onExit }) {
     setPlaced(next);
   }
   async function bid(amount) {
-    const lot = s.lot;
-    const ok = await commit((f) => (f.lot === lot ? auctionBid(f, me, amount) : null));
-    if (!ok) flash("Too late — the price moved.");
+    const r = await act("bid", Math.floor(amount));
+    if (r === "stale" || r === "refused") flash("Too late — the price moved.");
   }
   async function fold() {
-    const lot = s.lot;
-    await commit((f) => (f.lot === lot ? auctionFold(f, me) : null));
+    await act("fold");
   }
   async function lockIn() {
     const arr = ROLES.map((r) => myTeam[r.id]);
@@ -831,7 +839,7 @@ function AuctionMode({ onExit }) {
             <PresenceDot label="Opponent" ready={guestIn && online !== false} />
           </div>
           {me === "a" ? (
-            <button onClick={() => commit((f) => auctionStart(f))} disabled={!guestIn} className="a"
+            <button onClick={() => act("start")} disabled={!guestIn} className="a"
               style={{ width: "100%", padding: 14, borderRadius: 10, fontSize: 18, border: "none", cursor: guestIn ? "pointer" : "not-allowed", background: guestIn ? AUCTION_GOLD : "#44331a", color: guestIn ? "#1a1004" : "#8a7350" }}>
               {guestIn ? "START AUCTION" : "WAITING FOR OPPONENT…"}
             </button>

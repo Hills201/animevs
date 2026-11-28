@@ -676,10 +676,13 @@ function drawFrom(pool, size, seed) {
 // fighter. First to fill all 7 slots wins the right to stop bidding.
 //
 // Everything below is PURE: state in, new state (or null if illegal) out. The
-// room row in Supabase holds exactly one of these state objects, and every
-// write is a compare-and-set on the row version, so two clients racing each
-// other always resolve to one agreed outcome. Keeping it pure also means
-// healthcheck.mjs can play whole auctions without a browser or a database.
+// room row in Supabase holds exactly one of these state objects.
+//
+// In a live room these rules are run by the DATABASE, not the browser: the same
+// transitions are written in SQL (_auction_step in supabase-auction.sql) and the
+// browser only sends moves. The functions here are the reference for those rules.
+// The screen uses the read-only ones (max bid, clock, key), healthcheck.mjs plays
+// whole auctions through the rest, and any change here must be made in the SQL too.
 const AUCTION_BUDGET = 50;      // same scale as Draft credits: a fighter's cost is a fair price
 const AUCTION_MIN_BID = 1;
 const AUCTION_SPIN_MS = 1800;   // reel runs, then bidding opens
@@ -698,7 +701,9 @@ function auctionOrder(seed) {
   _auctionOrderCache = { seed, order };
   return order;
 }
-function auctionLot(s) { return byId(auctionOrder(s.seed)[s.lot]); }
+// In a live room the database draws the order and only reveals the fighter on the block
+// (lotId). Offline (the health check) the order comes from the seed.
+function auctionLot(s) { return byId(s.lotId || auctionOrder(s.seed)[s.lot]); }
 
 function auctionNew(seed) {
   const side = () => ({ money: AUCTION_BUDGET, won: [] });

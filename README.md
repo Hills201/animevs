@@ -82,16 +82,20 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` locally in `.env.local` and
 
 ### Who can change a room
 
-There are no accounts, so a seat is proved with a random secret (a "seat key") the browser tab makes up when it creates or joins a room and keeps in `sessionStorage`. The database stores only a hash of it in `room_seats`, a table the public cannot read. Anyone who knows a room code can read the room, but every change goes through a database function (`blind_create`, `blind_join`, `blind_lock`, `auction_create`, `auction_join`, `auction_commit`, `auction_lock`) that checks the key first. Direct inserts, updates and deletes are refused.
+There are no accounts, so a seat is proved with a random secret (a "seat key") the browser tab makes up when it creates or joins a room and keeps in `sessionStorage`. The database stores only a hash of it in `room_seats`, a table the public cannot read. Anyone who knows a room code can read the room, but every change goes through a database function (`blind_create`, `blind_join`, `blind_lock`, `auction_new`, `auction_sit`, `auction_act`, `auction_lock`) that checks the key first. Direct inserts, updates and deletes are refused.
 
-A locked team stays in `room_seats` until both players have locked, then both are published together, so neither player can read the other's line-up early. The auction's bidding rules still run in the browser: a seated player with a modified game could write a state the rules would not allow, but only in their own room.
+A locked team stays in `room_seats` until both players have locked, then both are published together, so neither player can read the other's line-up early.
 
 ### How Auction mode works
 
-- The whole auction is one JSON object in one row. Pure functions (`auction*` in `src/App.jsx`) are the only code that changes it.
-- Every write goes through `auction_commit`, a compare-and-set on the row's `version`, so if both players act at the same instant exactly one write lands and the other re-reads.
-- Each player's browser runs its own countdown. When one runs out it asks the database to advance, keyed on the exact state it saw, so a stale attempt does nothing.
+- The database runs the auction. The browser sends a move (`start`, `bid`, `fold`, or "this clock ran out") to `auction_act`, and the SQL function `_auction_step` works out the result. A player with a modified game cannot bid more than they have, raise their own bid, or close a lot early.
+- The order the fighters come up in is drawn by the database and kept in `auction_secrets`, which the public cannot read. The room shows only the fighter on the block, so nobody can look ahead.
+- The clocks are checked by the database. Each browser runs its own countdown for display and asks for the advance when it ends; asking early does nothing.
+- Every move names the position it was made against (`phase:lot:seq`), so a move from an out-of-date screen changes nothing.
+- The host's game sends its fighter list (ids and costs) when creating a room and the database publishes a fingerprint of it. The guest's game checks the fingerprint, so two players on different versions of the roster are told to reload instead of playing a broken match.
 - Each player must keep $1 back for every empty slot, so nobody can be left unable to finish a team.
+- The same rules exist as pure functions (`auction*` in `src/App.jsx`). They are the reference, the health check plays whole auctions through them, and **a rule change must be made in both places**. `supabase-auction.sql` holds the SQL.
+- Still decided in the browser: which seat each fighter goes in, and the final score from the two published teams. A line-up that is not the seven fighters that player won is rejected by the rival's game.
 
 ## Health check
 
