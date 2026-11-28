@@ -26,6 +26,7 @@ let lenis = null;
 let starting = null;
 let rafId = 0;
 let lastWake = 0;
+const waiting = [];   // callers of whenScrollReady() that arrived before Lenis did
 
 function loop(time) {
   rafId = 0;
@@ -55,6 +56,7 @@ export function startSmoothScroll() {
         window.addEventListener(ev, wake, { passive: true });
       }
       wake();
+      waiting.splice(0).forEach((resolve) => resolve(lenis));
       return lenis;
     })
     .catch(() => null); // if the chunk fails to load, native scrolling just carries on
@@ -73,7 +75,10 @@ export function smoothScrollToTop() {
 
 /** Resolves to the Lenis instance once smooth scrolling is running (null where it never starts). */
 export function whenScrollReady() {
-  return starting || Promise.resolve(null);
+  if (lenis) return Promise.resolve(lenis);
+  // Smooth scrolling starts after the page is idle, usually after the first screen has
+  // already asked for it. Wait for it rather than answering "none" too early.
+  return new Promise((resolve) => waiting.push(resolve));
 }
 
 // ── Scroll reveal (no ScrollTrigger needed) ─────────────────────────────────

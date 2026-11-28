@@ -20,7 +20,7 @@ import {
 const REPO = { owner: "Hills201", name: "animevs", branch: "main", path: "src/fighters.json" };
 const API = `https://api.github.com/repos/${REPO.owner}/${REPO.name}`;
 const TOKEN_KEY = "animevs_editor_token";
-const RED = "#ff2d35", GREEN = "#22c55e", AMBER = "#fbbf24";
+const RED = "#ff2d35", RED_FILL = "#dc1f29", GREEN = "#22c55e", AMBER = "#fbbf24";
 const TIERS = ["SS", "S", "A", "B", "C"];
 const UNIVERSES = [...new Set(LADDER.map((r) => r.universe))];
 // Which extra fields each ability type needs.
@@ -60,6 +60,21 @@ export function fighterProblems(f) {
     if (need.includes("role") && !ROLES.some((r) => r.id === ab.role)) out.push("Pick the role this ability applies to.");
     if (need.includes("tag") && !ALL_TAGS.includes(ab.tag)) out.push("Pick the tag this ability projects.");
     if (need.includes("universe") && !UNIVERSES.includes(ab.universe)) out.push("Pick the ladder squad this ability targets.");
+  }
+  return out;
+}
+
+// Edits are kept as whole fighters. When a newer roster arrives (connecting after editing
+// in the sandbox), keep only the fields the owner actually changed and lay them over the
+// new copy, so stale values from the old copy are never written back.
+function rebase(draft, oldBase, newBase) {
+  const out = {};
+  for (const [id, edited] of Object.entries(draft)) {
+    const was = oldBase.find((f) => f.id === id), now = newBase.find((f) => f.id === id);
+    if (!was || !now) continue;
+    const next = clone(now);
+    for (const k of Object.keys(edited)) if (JSON.stringify(edited[k]) !== JSON.stringify(was[k])) next[k] = clone(edited[k]);
+    if (JSON.stringify(next) !== JSON.stringify(now)) out[id] = next;
   }
   return out;
 }
@@ -141,12 +156,12 @@ const input = { width: "100%", boxSizing: "border-box", padding: "11px 12px", bo
 const label = { fontSize: 12, textTransform: "uppercase", letterSpacing: "0.14em", color: "#a8a29e", fontWeight: 700, margin: "14px 0 6px" };
 const btn = (bg, fg = "#fff") => ({ padding: "12px 16px", borderRadius: 10, border: "none", background: bg, color: fg, fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit" });
 const ghost = { padding: "11px 14px", borderRadius: 10, border: "1px solid rgba(255,255,255,0.18)", background: "rgba(255,255,255,0.05)", color: "#e7e5e4", fontWeight: 700, fontSize: 14, cursor: "pointer", fontFamily: "inherit" };
-function Stepper({ value, onChange, min, max, testid }) {
+function Stepper({ value, onChange, min, max, testid, label }) {
   const set = (v) => onChange(Math.max(min, Math.min(max, v)));
   return (
     <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
       <button type="button" onClick={() => set(value - 1)} style={{ ...ghost, width: 46, fontSize: 20, padding: "8px 0" }} aria-label="decrease">−</button>
-      <input data-testid={testid} inputMode="numeric" value={Number.isFinite(value) ? value : ""} onChange={(e) => { const v = parseInt(e.target.value, 10); onChange(Number.isNaN(v) ? NaN : v); }}
+      <input data-testid={testid} aria-label={label} inputMode="numeric" value={Number.isFinite(value) ? value : ""} onChange={(e) => { const v = parseInt(e.target.value, 10); onChange(Number.isNaN(v) ? NaN : v); }}
         style={{ ...input, textAlign: "center", fontWeight: 800, fontSize: 20, padding: "8px 6px" }} />
       <button type="button" onClick={() => set((Number.isFinite(value) ? value : min) + 1)} style={{ ...ghost, width: 46, fontSize: 20, padding: "8px 0" }} aria-label="increase">+</button>
     </div>
@@ -187,8 +202,8 @@ function EditSheet({ fighter, original, onChange, onClose, onReset }) {
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <div><div style={label}>Rating</div><Stepper testid="rating" value={f.rating} min={1} max={130} onChange={(v) => set({ rating: v })} /></div>
-          <div><div style={label}>Cost (credits)</div><Stepper testid="cost" value={f.cost} min={1} max={20} onChange={(v) => set({ cost: v })} /></div>
+          <div><div style={label}>Rating</div><Stepper testid="rating" label="Rating" value={f.rating} min={1} max={130} onChange={(v) => set({ rating: v })} /></div>
+          <div><div style={label}>Cost (credits)</div><Stepper testid="cost" label="Cost in credits" value={f.cost} min={1} max={20} onChange={(v) => set({ cost: v })} /></div>
         </div>
 
         <div style={label}>Tier</div>
@@ -197,7 +212,7 @@ function EditSheet({ fighter, original, onChange, onClose, onReset }) {
         </div>
 
         <div style={label}>Signature role</div>
-        <select data-testid="role" value={f.role} onChange={(e) => set({ role: e.target.value })} style={input}>
+        <select data-testid="role" aria-label="Signature role" value={f.role} onChange={(e) => set({ role: e.target.value })} style={input}>
           {ROLES.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </select>
 
@@ -205,20 +220,20 @@ function EditSheet({ fighter, original, onChange, onClose, onReset }) {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
           {ALL_TAGS.map((t) => {
             const on = f.tags.includes(t);
-            return <button key={t} type="button" onClick={() => toggleTag(t)} aria-pressed={on} style={{ background: "transparent", border: "none", padding: 2, cursor: "pointer", opacity: on ? 1 : 0.32 }}><Tag t={t} /></button>;
+            return <button key={t} type="button" onClick={() => toggleTag(t)} aria-pressed={on} style={{ background: "transparent", border: "none", padding: 2, cursor: "pointer", opacity: on ? 1 : 0.8, filter: on ? "none" : "grayscale(1)", outline: on ? "2px solid rgba(255,255,255,0.55)" : "none", outlineOffset: 1, borderRadius: 999 }}><Tag t={t} /></button>;
           })}
         </div>
 
         <div style={label}>Ability</div>
-        <input data-testid="ability-name" value={ab.name || ""} onChange={(e) => setAbility({ name: e.target.value })} placeholder="Ability name" style={input} />
-        <select data-testid="ability-type" value={ab.type} onChange={(e) => setType(e.target.value)} style={{ ...input, marginTop: 8 }}>
+        <input data-testid="ability-name" aria-label="Ability name" value={ab.name || ""} onChange={(e) => setAbility({ name: e.target.value })} placeholder="Ability name" style={input} />
+        <select data-testid="ability-type" aria-label="Ability type" value={ab.type} onChange={(e) => setType(e.target.value)} style={{ ...input, marginTop: 8 }}>
           {ABILITY_TYPE_LIST.map((t) => <option key={t} value={t}>{ABILITY_LABEL[t] || t}</option>)}
         </select>
         <div style={{ display: "grid", gridTemplateColumns: need.length > 1 ? "1fr 1fr" : "1fr", gap: 12 }}>
-          {need.includes("x") && <div><div style={label}>Bonus</div><Stepper testid="ability-x" value={ab.x} min={1} max={40} onChange={(v) => setAbility({ x: v })} /></div>}
-          {need.includes("role") && <div><div style={label}>In role</div><select value={ab.role} onChange={(e) => setAbility({ role: e.target.value })} style={input}>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>}
-          {need.includes("tag") && <div><div style={label}>Counts as</div><select value={ab.tag} onChange={(e) => setAbility({ tag: e.target.value })} style={input}>{ALL_TAGS.map((t) => <option key={t} value={t}>{t}</option>)}</select></div>}
-          {need.includes("universe") && <div><div style={label}>Against</div><select value={ab.universe} onChange={(e) => setAbility({ universe: e.target.value })} style={input}>{UNIVERSES.map((u) => <option key={u} value={u}>{u}</option>)}</select></div>}
+          {need.includes("x") && <div><div style={label}>Bonus</div><Stepper testid="ability-x" label="Ability bonus" value={ab.x} min={1} max={40} onChange={(v) => setAbility({ x: v })} /></div>}
+          {need.includes("role") && <div><div style={label}>In role</div><select aria-label="Role the ability applies in" value={ab.role} onChange={(e) => setAbility({ role: e.target.value })} style={input}>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>}
+          {need.includes("tag") && <div><div style={label}>Counts as</div><select aria-label="Tag the ability counts as" value={ab.tag} onChange={(e) => setAbility({ tag: e.target.value })} style={input}>{ALL_TAGS.map((t) => <option key={t} value={t}>{t}</option>)}</select></div>}
+          {need.includes("universe") && <div><div style={label}>Against</div><select aria-label="Ladder squad the ability targets" value={ab.universe} onChange={(e) => setAbility({ universe: e.target.value })} style={input}>{UNIVERSES.map((u) => <option key={u} value={u}>{u}</option>)}</select></div>}
         </div>
         <div style={{ marginTop: 8, fontSize: 13, color: "#c4b5fd" }}>Reads in game as: {abilityText(ab) || "—"}</div>
 
@@ -227,7 +242,7 @@ function EditSheet({ fighter, original, onChange, onClose, onReset }) {
 
         <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
           <button type="button" onClick={onReset} disabled={!changes.length} style={{ ...ghost, flex: 1, opacity: changes.length ? 1 : 0.4 }}>Undo changes</button>
-          <button type="button" onClick={onClose} style={{ ...btn(RED), flex: 1 }}>Done</button>
+          <button type="button" onClick={onClose} style={{ ...btn(RED_FILL), flex: 1 }}>Done</button>
         </div>
       </div>
     </div>
@@ -252,6 +267,8 @@ export default function FighterEditor() {
   const [note, setNote] = useState("");
   const [save, setSave] = useState({ state: "idle" });               // idle | saving | deploying | live | failed | error
   const pollRef = useRef(null);
+  const baseRef = useRef(base);
+  baseRef.current = base;
 
   const gh = async (path, opts = {}) => {
     const res = await fetch(API + path, { ...opts, headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
@@ -265,8 +282,10 @@ export default function FighterEditor() {
       const file = await gh(`/contents/${REPO.path}?ref=${REPO.branch}`);
       const list = JSON.parse(fromBase64(file.content));
       if (!Array.isArray(list) || !list.length) throw new Error("The fighters file on GitHub is empty or unreadable.");
+      setDraft((d) => rebase(d, baseRef.current, list));
       setBase(list); setSha(file.sha); setConn({ state: "ready", message: "" });
     } catch (e) {
+      if (e.status === 401) { try { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); } catch (e2) {} }
       setConn({ state: "error", message: e.status === 401 ? "GitHub rejected that token. Check it was copied in full and has not expired." : e.status === 404 ? "That token cannot see the animevs repository. It needs access to Hills201/animevs with Contents set to Read and write." : e.message });
     }
   };
@@ -274,6 +293,7 @@ export default function FighterEditor() {
   useEffect(() => () => clearInterval(pollRef.current), []);
 
   const changedIds = Object.keys(draft).filter((id) => { const b = base.find((x) => x.id === id); return b && JSON.stringify(b) !== JSON.stringify(draft[id]); });
+  useEffect(() => { window.__animevsEditorDirty = changedIds.length > 0; return () => { window.__animevsEditorDirty = false; }; }, [changedIds.length]);
   useEffect(() => {
     if (!changedIds.length) return undefined;
     const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
@@ -294,7 +314,8 @@ export default function FighterEditor() {
     const t = tokenDraft.trim();
     if (!t) return;
     try { sessionStorage.setItem(TOKEN_KEY, t); if (remember) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) {}
-    setTokenDraft(""); setToken(t);
+    setTokenDraft("");
+    if (t === token) loadLatest(); else setToken(t);   // same token again means "try again"
   };
   const forget = () => {
     try { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
@@ -344,7 +365,7 @@ export default function FighterEditor() {
       setBase(prev); setDraft({}); setSha(res.content.sha);
       setSave({ state: "deploying", commit: res.commit.sha, link: res.commit.html_url, previous: null, count: 0, undone: true });
       watchDeploy(res.commit.sha);
-    } catch (e) { setSave({ state: "error", message: e.message }); }
+    } catch (e) { setSave((cur) => ({ ...cur, state: "failed", previous: prev, undoError: `The undo did not go through (${e.message}). Tap Undo to try again.` })); }
   };
 
   const open = openId ? current(openId) : null;
@@ -380,18 +401,18 @@ export default function FighterEditor() {
               <li>Generate it, copy it, and paste it here.</li>
             </ol>
           </div>
-          <input data-testid="token" type="password" autoComplete="off" value={tokenDraft} onChange={(e) => setTokenDraft(e.target.value)} placeholder="github_pat_…" style={{ ...input, marginTop: 12 }} />
+          <input data-testid="token" aria-label="GitHub access token" type="password" autoComplete="off" value={tokenDraft} onChange={(e) => setTokenDraft(e.target.value)} placeholder="github_pat_…" style={{ ...input, marginTop: 12 }} />
           <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 14, color: "#d6d3d1", marginTop: 10 }}>
             <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember on this device
           </label>
-          <div style={{ fontSize: 12, color: "#78716c", marginTop: 6, lineHeight: 1.5 }}>The token stays in this browser and is sent only to GitHub. Anyone who gets it can change this repository, so use a token limited to it and give it an expiry date.</div>
+          <div style={{ fontSize: 12, color: "#948e89", marginTop: 6, lineHeight: 1.5 }}>The token stays in this browser and is sent only to GitHub. Anyone who gets it can change this repository, so use a token limited to it and give it an expiry date.</div>
           {conn.state === "error" && <div data-testid="conn-error" style={{ fontSize: 14, color: "#fca5a5", marginTop: 10 }}>{conn.message}</div>}
-          <button data-testid="connect" onClick={connect} disabled={!tokenDraft.trim() || conn.state === "loading"} style={{ ...btn(RED), marginTop: 12, width: "100%", opacity: tokenDraft.trim() ? 1 : 0.5 }}>Connect</button>
+          <button data-testid="connect" onClick={connect} disabled={!tokenDraft.trim() || conn.state === "loading"} style={{ ...btn(RED_FILL), marginTop: 12, width: "100%", opacity: tokenDraft.trim() ? 1 : 0.5 }}>Connect</button>
         </div>
       )}
 
       {/* find a fighter */}
-      <input data-testid="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a fighter or anime…" style={{ ...input, marginTop: 14 }} />
+      <input data-testid="search" aria-label="Search fighters" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a fighter or anime…" style={{ ...input, marginTop: 14 }} />
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "10px 0" }}>
         {["", ...TIERS].map((t) => <button key={t || "all"} onClick={() => setTier(t)} style={{ ...ghost, padding: "7px 12px", borderColor: tier === t ? RED : "rgba(255,255,255,0.18)", background: tier === t ? "rgba(255,45,53,0.16)" : "rgba(255,255,255,0.05)" }}>{t || "All tiers"}</button>)}
         <button onClick={() => setOnlyChanged((v) => !v)} style={{ ...ghost, padding: "7px 12px", borderColor: onlyChanged ? AMBER : "rgba(255,255,255,0.18)", color: onlyChanged ? AMBER : "#e7e5e4" }}>Changed ({changedIds.length})</button>
@@ -426,7 +447,7 @@ export default function FighterEditor() {
         <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 60, background: "rgba(11,12,16,0.96)", borderTop: "1px solid rgba(255,255,255,0.12)", padding: "12px 16px calc(12px + env(safe-area-inset-bottom, 0px))" }}>
           <div style={{ maxWidth: 720, margin: "0 auto", display: "flex", alignItems: "center", gap: 12 }}>
             <div style={{ flex: 1, fontSize: 15, color: "#e7e5e4" }}>{changedIds.length ? <><b>{changedIds.length}</b> fighter{changedIds.length === 1 ? "" : "s"} changed{invalid.length ? <span style={{ color: "#fca5a5" }}> · {invalid.length} need fixing</span> : null}</> : "Last save is shown in Review."}</div>
-            <button data-testid="review" onClick={changedIds.length ? openReview : () => setReview(true)} style={btn(RED)}>{changedIds.length ? "Review & save" : "Review"}</button>
+            <button data-testid="review" onClick={changedIds.length ? openReview : () => setReview(true)} style={btn(RED_FILL)}>{changedIds.length ? "Review & save" : "Review"}</button>
           </div>
         </div>
       )}
@@ -454,16 +475,16 @@ export default function FighterEditor() {
                   {tooEasy && <div style={{ color: "#fca5a5", marginTop: 6 }}>This would make the ladder too easy, and the site's build would refuse it. Lower some ratings before saving.</div>}
                   {cantAfford && <div style={{ color: "#fca5a5", marginTop: 6 }}>The seven cheapest fighters would cost {check.after.cheapest} credits, more than the {BUDGET}-credit budget, so a Draft run could not be finished.</div>}
                   {check.after.bad > 0 && <div style={{ color: "#fca5a5", marginTop: 6 }}>Some fighter and role combinations no longer produce a valid rating.</div>}
-                  <div style={{ color: "#78716c", marginTop: 6, fontSize: 12 }}>From 300 random teams that fit the budget, each seated in its best roles. The full health check runs again when the site builds.</div>
+                  <div style={{ color: "#948e89", marginTop: 6, fontSize: 12 }}>From 300 random teams that fit the budget, each seated in its best roles. The full health check runs again when the site builds.</div>
                 </>}
               </div>
 
               <div style={label}>Note for the history (optional)</div>
-              <input data-testid="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Buff the Chainsaw Man cast" maxLength={72} style={input} />
+              <input data-testid="note" aria-label="Note for the history" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Buff the Chainsaw Man cast" maxLength={72} style={input} />
 
               {conn.state !== "ready" && <div style={{ fontSize: 14, color: AMBER, marginTop: 12 }}>Connect to GitHub on the main screen to save. Until then this is a sandbox.</div>}
               {invalid.length > 0 && <div style={{ fontSize: 14, color: "#fca5a5", marginTop: 12 }}>Fix the fighters marked “needs fixing” first.</div>}
-              <button data-testid="save" onClick={doSave} disabled={blocked || conn.state !== "ready" || save.state === "saving"} style={{ ...btn(RED), width: "100%", marginTop: 14, opacity: blocked || conn.state !== "ready" ? 0.45 : 1 }}>
+              <button data-testid="save" onClick={doSave} disabled={blocked || conn.state !== "ready" || save.state === "saving"} style={{ ...btn(RED_FILL), width: "100%", marginTop: 14, opacity: blocked || conn.state !== "ready" ? 0.45 : 1 }}>
                 {save.state === "saving" ? "Saving…" : `Save ${changedIds.length} change${changedIds.length === 1 ? "" : "s"} to the live game`}
               </button>
             </>}
@@ -480,6 +501,7 @@ export default function FighterEditor() {
                   {save.state === "failed" && "The site's health check rejected this roster, so the live game is unchanged and still running the previous version. Undo the save to put the file back."}
                   {save.state === "unknown" && "The change is saved, but this page could not read the build result. Check the deployment in Vercel."}
                 </div>
+                {save.undoError && <div data-testid="undo-error" style={{ fontSize: 14, color: "#fca5a5", marginTop: 8 }}>{save.undoError}</div>}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 10 }}>
                   {save.link && <a href={save.link} target="_blank" rel="noopener noreferrer" style={{ ...ghost, textDecoration: "none" }}>See the change on GitHub</a>}
                   {save.url && <a href={save.url} target="_blank" rel="noopener noreferrer" style={{ ...ghost, textDecoration: "none" }}>Build details</a>}

@@ -40,7 +40,7 @@ const tmp = path.join(os.tmpdir(), `animevs-${Date.now()}.mjs`);
 // The roster is its own JSON file; the sliced logic expects it as FIGHTERS.
 const FIGHTERS_JSON = fs.readFileSync(path.join(path.dirname(SRC), "fighters.json"), "utf8");
 fs.writeFileSync(tmp, "const FIGHTERS = " + FIGHTERS_JSON + ";\n" + raw.slice(a, b) + `
-export { CHARACTERS, LADDER, ROLES, BUDGET, PICKS, DUOS, DUO_BONUS, CODEC_IDS,
+export { CHARACTERS, LADDER, ROLES, COUNTERS, BUDGET, PICKS, DUOS, DUO_BONUS, CODEC_IDS,
   byId, tagCapFor, roleFit, fittedRating, squadScore, autoAssign, resolveRung,
   resolvePvP, activeDuos, encodeTeam, decodeTeam, encodeResult, decodeResult,
   AUCTION_BUDGET, AUCTION_MAX_DRY, auctionOrder, auctionNew, auctionJoin, auctionStart,
@@ -58,7 +58,7 @@ if (fs.existsSync(factsPath)) {
   catch (e) { console.error("animeFacts.js exists but failed to load: " + e.message); process.exit(1); }
 }
 
-const { CHARACTERS, LADDER, ROLES, BUDGET, PICKS, DUOS, DUO_BONUS, CODEC_IDS,
+const { CHARACTERS, LADDER, ROLES, COUNTERS, BUDGET, PICKS, DUOS, DUO_BONUS, CODEC_IDS,
         byId, tagCapFor, fittedRating, resolveRung, autoAssign, activeDuos,
         encodeTeam, decodeTeam, encodeResult, decodeResult, resolvePvP,
         AUCTION_BUDGET, auctionOrder, auctionNew, auctionJoin, auctionStart, auctionOpen,
@@ -82,7 +82,22 @@ for (const c of CHARACTERS) {
   if (c.tags.length > tagCapFor(c.tier)) fail(`tag cap broken: ${c.id} has ${c.tags.length}, tier ${c.tier} allows ${tagCapFor(c.tier)}`);
   if (new Set(c.tags).size !== c.tags.length) fail(`duplicate tags on ${c.id}`);
   if (c.ability && !ABILITY_TYPES.includes(c.ability.type)) fail(`unknown ability type on ${c.id}: ${c.ability.type}`);
+  // An ability missing a field its type needs prints "+undefined" in the game and does nothing.
+  const ab = c.ability;
+  if (!ab) fail(`${c.id} has no ability`);
+  else {
+    const needs = { role_synergy: ["x", "role"], tag_projection: ["tag"], rival_bonus: ["x", "universe"], clutch: ["x"], aura_buff: ["x"], overwhelm: ["x"] }[ab.type] || [];
+    if (!String(ab.name || "").trim()) fail(`${c.id}: ability has no name`);
+    if (needs.includes("x") && !(Number.isFinite(ab.x) && ab.x > 0)) fail(`${c.id}: ${ab.type} ability needs a bonus (x)`);
+    if (needs.includes("role") && !roleIds.includes(ab.role)) fail(`${c.id}: role_synergy ability needs a valid role`);
+    if (needs.includes("tag") && !c.tags.concat(COUNTERS.flatMap((k) => [k.win, k.lose])).includes(ab.tag)) fail(`${c.id}: tag_projection ability needs a real tag`);
+    if (needs.includes("universe") && !LADDER.some((r) => r.universe === ab.universe)) fail(`${c.id}: rival_bonus targets "${ab.universe}", which is not a ladder squad, so it can never fire`);
+  }
 }
+// Draft holds back the cost of the cheapest fighters still available, so a run can always
+// be finished as long as the seven cheapest fit the budget to begin with.
+const cheapestSeven = CHARACTERS.map((c) => c.cost).sort((x, y) => x - y).slice(0, PICKS).reduce((sum, x) => sum + x, 0);
+if (cheapestSeven > BUDGET) fail(`the ${PICKS} cheapest fighters cost ${cheapestSeven}, more than the ${BUDGET}-credit budget: a Draft run could not be finished`);
 for (const rung of LADDER) {
   if (rung.team.length !== PICKS) fail(`rung ${rung.rung} (${rung.title}) has ${rung.team.length} members, expected ${PICKS}`);
   for (const id of rung.team) if (!byId(id)) fail(`rung ${rung.rung} references missing character: ${id}`);

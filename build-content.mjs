@@ -26,7 +26,7 @@ const SITE = {
   adSlot: "",                          // paste your ad-unit slot ID here once AdSense approves you. Empty = no ads anywhere.
   kofi: "https://ko-fi.com/animevs",
   contactEmail: "animevs.app@gmail.com", // shown on the Contact and Privacy pages; leave empty to hide it
-  updated: "21 November 2026",         // shown on the Privacy page; change it whenever the policy text changes
+  updated: "28 November 2026",         // shown on the Privacy page; change it whenever the policy text changes
 };
 
 // ── load the game data ─────────────────────────────────────────────────────
@@ -87,7 +87,12 @@ const TAG_MEANING = {
 
 // ── page shell ─────────────────────────────────────────────────────────────
 const CSS = `
-:root{--ink:#0b0c10;--panel:#14151a;--line:rgba(255,255,255,.12);--text:#e7e5e4;--muted:#a8a29e;--red:#ff2d35;--gold:#f59e0b}
+@font-face{font-family:'Anton';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/anton-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/barlow-400.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/barlow-600.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/barlow-condensed-600.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'Barlow Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/barlow-condensed-700.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+:root{--ink:#0b0c10;--panel:#14151a;--line:rgba(255,255,255,.12);--text:#e7e5e4;--muted:#a8a29e;--red:#ff2d35;--fill:#dc1f29;--gold:#f59e0b}
 *{box-sizing:border-box}html{background:var(--ink)}
 body{margin:0;background:var(--ink);color:var(--text);font:17px/1.65 'Barlow',system-ui,sans-serif;-webkit-text-size-adjust:100%}
 a{color:#ff8a8f;text-underline-offset:3px}a:hover{color:#fff}
@@ -99,7 +104,7 @@ header.site .wrap{display:flex;align-items:center;justify-content:space-between;
 nav.site{display:flex;gap:6px;flex-wrap:wrap}
 nav.site a{font:700 13px/1 'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:9px 12px;border:1px solid var(--line);border-radius:8px}
 nav.site a:hover,nav.site a.on{color:#fff;border-color:var(--red)}
-nav.site a.play{background:var(--red);border-color:var(--red);color:#fff}
+nav.site a.play{background:var(--fill);border-color:var(--fill);color:#fff}
 main{padding:34px 0 60px}
 h1{font:400 clamp(34px,6vw,52px)/1.05 'Anton',Impact,sans-serif;margin:0 0 12px;color:#fff}
 h2{font:400 28px/1.15 'Anton',Impact,sans-serif;margin:42px 0 10px;color:#fff;letter-spacing:.01em}
@@ -122,55 +127,76 @@ tr:last-child td{border-bottom:none}td.n{text-align:right;font-variant-numeric:t
 .t-range{background:#0e3a5c;color:#7dd3fc}.t-melee{background:#5c1620;color:#fda4af}.t-mobility{background:#0f3d2e;color:#6ee7b7}.t-barrier{background:#5c4410;color:#fcd34d}.t-element{background:#3b1e5c;color:#c4b5fd}.t-giant{background:#5c3410;color:#fdba74}.t-aura{background:#5c1550;color:#f0abfc}.t-summon{background:#0f4a4a;color:#5eead4}.t-speed{background:#0c4a4e;color:#67e8f9}.t-energy{background:#4a3410;color:#fde047}.t-stealth{background:#1e293b;color:#cbd5e1}.t-psychic{background:#4a1d4f;color:#f0abfc}.t-regen{background:#14432a;color:#86efac}.t-transform{background:#4a2410;color:#fdba74}.t-heal{background:#134e3a;color:#6ee7b7}
 .tier{display:inline-block;min-width:26px;text-align:center;padding:0 6px;border-radius:4px;font:400 13px/1.5 'Anton',sans-serif;color:#0b0c10}
 .tier-SS{background:#ff4d6d}.tier-S{background:#fbbf24}.tier-A{background:#f0abfc}.tier-B{background:#7dd3fc}.tier-C{background:#a8a29e}
-.cta{display:inline-block;margin:6px 0 0;padding:13px 22px;border-radius:10px;background:var(--red);color:#fff;font:400 20px/1 'Anton',sans-serif;letter-spacing:.04em;text-decoration:none}
+.cta{display:inline-block;margin:6px 0 0;padding:13px 22px;border-radius:10px;background:var(--fill);color:#fff;font:400 20px/1 'Anton',sans-serif;letter-spacing:.04em;text-decoration:none}
 .cta:hover{color:#fff;filter:brightness(1.1)}
-input[type=search],select{font:inherit;color:var(--text);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+input[type=search],select{font:inherit;color:var(--text);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.42);border-radius:9px;padding:10px 12px}
 input[type=search]{flex:1;min-width:200px}.filters{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
 .jump{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}.jump a{font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;text-decoration:none;color:var(--muted)}
 .adslot{margin:28px 0;text-align:center;min-height:90px}
+.skip{position:absolute;left:-999px;top:8px;background:#fff;color:#0b0c10;padding:10px 14px;border-radius:8px;z-index:10}.skip:focus{left:8px}
+.tablewrap:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.more{margin-top:44px;padding-top:6px;border-top:1px solid var(--line)}.more ul{columns:2;column-gap:28px;padding-left:20px}@media(max-width:560px){.more ul{columns:1}}
 footer.site{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:14px}
 footer.site .links{display:flex;gap:6px 18px;flex-wrap:wrap;margin-bottom:12px}footer.site a{color:var(--muted)}footer.site a:hover{color:#fff}
 @media(max-width:560px){body{font-size:16px}h2{font-size:25px}th,td{padding:8px 9px;font-size:14px}}
 `;
 
 const NAV = [["/guides", "Guides"], ["/characters", "Characters"], ["/about", "About"]];
+// [path, link text] for the "More guides" list under every guide. Filled in from GUIDES below.
+const GUIDE_LINKS = [];
+const headProblems = [];   // titles and descriptions search engines would truncate; reported together at the end
 function adUnit() {
   if (!SITE.adSlot) return "";
   return `<div class="adslot"><ins class="adsbygoogle" style="display:block" data-ad-client="${SITE.adClient}" data-ad-slot="${SITE.adSlot}" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>`;
 }
 // Dates shown under each page title. Bump a page's date when you change its writing.
 const PAGE_DATES = {
-  "/guides": "21 November 2026", "/guides/how-to-play": "13 October 2026", "/guides/scoring": "7 November 2026",
-  "/guides/counters": "13 October 2026", "/guides/ladder": "7 November 2026", "/guides/budget-strategy": "13 October 2026",
-  "/guides/tier-list": "2 November 2026", "/guides/synergy": "2 November 2026", "/guides/auction-strategy": "2 November 2026",
-  "/guides/first-run": "21 November 2026", "/guides/common-mistakes": "21 November 2026", "/guides/daily-strategy": "21 November 2026", "/guides/design-notes": "21 November 2026",
-  "/characters": "2 November 2026", "/updates": "21 November 2026",
+  "/guides": "28 November 2026", "/guides/how-to-play": "28 November 2026", "/guides/scoring": "28 November 2026",
+  "/guides/counters": "28 November 2026", "/guides/ladder": "28 November 2026", "/guides/budget-strategy": "28 November 2026",
+  "/guides/tier-list": "28 November 2026", "/guides/synergy": "28 November 2026", "/guides/auction-strategy": "28 November 2026",
+  "/guides/first-run": "28 November 2026", "/guides/common-mistakes": "28 November 2026", "/guides/daily-strategy": "28 November 2026", "/guides/design-notes": "28 November 2026",
+  "/characters": "28 November 2026", "/updates": "28 November 2026", "/about": "28 November 2026", "/contact": "28 November 2026",
 };
 // noindex: an error page. It gets no canonical URL, no ad script, and stays out of the sitemap.
-function shell({ file, canonical, title, description, body, wide = false, active = "", noindex = false }) {
+const isoDate = (d) => { const t = new Date(d + " UTC"); return Number.isNaN(t.getTime()) ? "" : t.toISOString().slice(0, 10); };
+function shell({ file, canonical, title, description, body, wide = false, active = "", noindex = false, jsonLd = null }) {
   const dated = PAGE_DATES[canonical];
   if (dated) body = body.replace(/(<h1>[\s\S]*?<\/h1>)/, `$1\n<p class="small muted" style="margin-top:-6px">Updated ${dated}</p>`);
-  const full = `${title} | ${SITE.name}`;
+  // The brand goes in the title once: appended unless the title already names it.
+  const full = /animevs/i.test(title) ? title : `${title} | ${SITE.name}`;
+  const isGuide = canonical.startsWith("/guides/");
+  if (isGuide) body += `\n<div class="more"><h2>More guides</h2><ul>${GUIDE_LINKS.filter(([h]) => h !== canonical).map(([h, l]) => `<li><a href="${h}">${esc(l)}</a></li>`).join("")}<li><a href="/characters">Character database</a></li></ul></div>`;
+  const iso = dated ? isoDate(dated) : "";
+  const ld = [];
+  if (!noindex) {
+    const trail = [["/", "Home"], ...(isGuide ? [["/guides", "Guides"]] : []), [canonical, title]];
+    ld.push({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: trail.map(([h, l], i) => ({ "@type": "ListItem", position: i + 1, name: l, item: SITE.url + (h === "/" ? "/" : h) })) });
+    if (isGuide) ld.push({ "@context": "https://schema.org", "@type": "Article", headline: title, description, ...(iso ? { dateModified: iso } : {}), mainEntityOfPage: SITE.url + canonical, image: SITE.url + "/og.png", author: { "@type": "Organization", name: SITE.name, url: SITE.url + "/" }, publisher: { "@type": "Organization", name: SITE.name, url: SITE.url + "/" } });
+    if (jsonLd) ld.push(jsonLd);
+  }
   const html = `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(full)}</title>
 <meta name="description" content="${esc(description)}">
 ${noindex ? `<meta name="robots" content="noindex">` : `<link rel="canonical" href="${SITE.url}${canonical}">
-<meta property="og:type" content="article"><meta property="og:site_name" content="${SITE.name}">
-<meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${SITE.url}${canonical}">`}
+<meta property="og:type" content="${isGuide ? "article" : "website"}"><meta property="og:site_name" content="${SITE.name}">
+<meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${SITE.url}${canonical}">
+<meta property="og:image" content="${SITE.url}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="animeVS: draft seven anime fighters and climb the ladder">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(full)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${SITE.url}/og.png">
+${ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("\n")}`}
 <meta name="theme-color" content="#0b0c10">
-<link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap">
+<link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/anton-400.woff2" as="font" type="font/woff2" crossorigin>
 <style>${CSS}</style>
 ${SITE.adClient && !noindex ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${SITE.adClient}" crossorigin="anonymous"></script>` : ""}
 </head><body>
+<a class="skip" href="#content">Skip to content</a>
 <header class="site"><div class="wrap${wide ? " wide" : ""}">
 <a class="logo" href="/">ANIME<b>VS</b></a>
 <nav class="site">${NAV.map(([h, l]) => `<a href="${h}"${active === h ? ' class="on"' : ""}>${l}</a>`).join("")}<a class="play" href="/">Play free</a></nav>
 </div></header>
-<main><div class="wrap${wide ? " wide" : ""}">
+<main id="content"><div class="wrap${wide ? " wide" : ""}">
 ${body}
 </div></main>
 <footer class="site"><div class="wrap${wide ? " wide" : ""}">
@@ -178,13 +204,21 @@ ${body}
 <div>${SITE.name} is a free, independent fan project. Character names and series belong to their respective creators and rights holders; this site is not affiliated with or endorsed by any of them. Ratings and rules are the game's own and are not official.</div>
 </div></footer>
 </body></html>`;
+  const visible = html.replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ");
+  const bad = visible.match(/\b(undefined|NaN)\b|\$\{|\[object Object\]/);
+  if (bad) { console.error(`build-content: ${file} would contain "${bad[0]}" in its text. Refusing to write a half-rendered page.`); process.exit(1); }
+  if (!noindex) {
+    if (full.length > 65) headProblems.push(`${file}: title is ${full.length} characters (65 at most): ${full}`);
+    if (description.length < 70 || description.length > 165) headProblems.push(`${file}: description is ${description.length} characters (want 70 to 165)`);
+    if (written.some((w) => w.title === full)) headProblems.push(`${file}: duplicate title "${full}"`);
+  }
   const out = path.join(OUT, file);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);
-  if (!noindex) written.push({ file, canonical, words: words(body) });
+  if (!noindex) written.push({ file, canonical, words: words(body), title: full, lastmod: iso });
 }
 const crumbs = (...items) => `<div class="crumbs">${items.map(([h, l]) => (h ? `<a href="${h}">${l}</a>` : l)).join(" / ")}</div>`;
-const table = (head, rows, cls = []) => `<div class="tablewrap"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${cls[i] ? ` class="${cls[i]}"` : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+const table = (head, rows, cls = []) => `<div class="tablewrap" tabindex="0" role="group" aria-label="Table: ${esc(head.filter(Boolean).join(", "))}"><table><thead><tr>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${cls[i] ? ` class="${cls[i]}"` : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 const tierBadge = (t) => `<span class="tier tier-${t}">${t}</span>`;
 
 // ── derived data ───────────────────────────────────────────────────────────
@@ -199,9 +233,9 @@ const label = (c) => `${cap(c.win)} &gt; ${cap(c.lose)}`;
 // ════════════════════════════════════════════════════════════════════════════
 const GUIDES = [
   ["/guides/how-to-play", "How to play animeVS", "Every mode explained: Spin, Draft, Versus (Blind and Auction) and the Daily puzzle, plus the seven roles."],
-  ["/guides/scoring", "How scoring works", "The eight layers that turn a team of seven into a score: role fit, signature bonus, abilities, counters, synergy and the ladder boost."],
-  ["/guides/counters", "The tag counter web", "All 13 counter relationships, what each tag beats and what beats it, and how big the reward gets."],
-  ["/guides/ladder", "The 10-rung ladder", "Every opponent team on the ladder, what tags they lean on, and the counters worth building against them."],
+  ["/guides/scoring", "How scoring works", "Everything that turns a team of seven into a score: ratings, role fit, signature roles, abilities, counters, synergy and the ladder boost."],
+  ["/guides/counters", "The tag counter web", `All ${COUNTERS.length} tag counters, what each tag beats and what beats it, and how big the reward gets.`],
+  ["/guides/ladder", "The 10-rung ladder", "Every rival squad on the ladder, the tags they lean on, and the cheapest counters against each one."],
   ["/guides/budget-strategy", "Budget strategy for Draft and Auction", "Which fighters give the most rating per credit, which cost more than they are worth, and how to bid."],
   ["/guides/tier-list", "Tier list and best picks by role", "Every tier ranked, the strongest fighter for each of the seven roles, and the clutch picks for the back half of the ladder."],
   ["/guides/synergy", "Synergy pairs and single-anime squads", "All the duo bonuses, the cheapest ways to stack them, and how far a team from just one anime gets up the ladder."],
@@ -211,15 +245,18 @@ const GUIDES = [
   ["/guides/daily-strategy", "Daily puzzle strategy", "What each clue is worth, the opening guesses that narrow the field most, and the ones that waste a turn."],
   ["/guides/design-notes", "Design notes", "Why battles have no dice, why bonuses are flat, why ladder squads get no synergy, and what was tried and taken out."],
 ];
+GUIDE_LINKS.push(...GUIDES.map(([h, t]) => [h, t]));
 shell({
   file: "guides.html", canonical: "/guides", active: "/guides",
-  title: "Guides", description: "Guides to animeVS: how each mode works, how scoring is calculated, the counter system, every rung of the ladder, and budget strategy for Draft and Auction.",
+  title: "animeVS guides: rules, scoring and strategy", description: "Guides to animeVS: how each mode works, how scoring is calculated, the counter system, every rung of the ladder, and strategy for Draft and Auction.",
   body: `${crumbs(["/", "Home"], [null, "Guides"])}
 <h1>animeVS guides</h1>
 <p class="lede">animeVS looks simple, since you pick seven fighters and put them in seven roles, but there is a lot of arithmetic underneath. These guides explain it, using the game's own live data so the numbers always match what you see in play.</p>
+<h2>All guides</h2>
 <div class="cards">${GUIDES.map(([h, t, d]) => `<a class="card" href="${h}"><h3>${t}</h3><p>${d}</p></a>`).join("")}
 <a class="card" href="/characters"><h3>Character database</h3><p>All ${CHARACTERS.length} fighters across ${SERIES.length} series with tier, rating, cost, tags, signature role and ability. Searchable.</p></a></div>
-<p>New to the game? Start with <a href="/guides/how-to-play">How to play</a>, then jump into a Spin run, which is the quickest way to learn how roles and tags interact. When you are ready to improve, <a href="/guides/scoring">How scoring works</a> and the <a href="/guides/ladder">ladder guide</a> are where the wins come from.</p>
+<h2>Where to start</h2>
+<p>New to the game? Start with <a href="/guides/how-to-play">How to play</a> and <a href="/guides/first-run">Your first run, step by step</a>, then jump into a Spin run, which is the quickest way to learn how roles and tags interact. When you are ready to improve, <a href="/guides/scoring">How scoring works</a>, <a href="/guides/common-mistakes">Six mistakes that end runs early</a> and the <a href="/guides/ladder">ladder guide</a> are where the wins come from.</p>
 <p><a class="cta" href="/">Play animeVS</a></p>`,
 });
 
@@ -233,7 +270,7 @@ shell({
 <h1>How to play animeVS</h1>
 <p class="lede">animeVS is a team-building game. You assemble seven anime fighters, place each into one of seven roles, and your team is scored against an opponent: ten ladder teams in solo play, or a real person in Versus. It is free, needs no account and runs in your browser.</p>
 <h2>The goal</h2>
-<p>Every fighter has a rating, a tier, a handful of tags and often a special ability. Your team's score is built from all of those, plus how well each fighter suits the role you put them in. Higher score wins. The skill is in <em>which</em> seven you choose and <em>where</em> you put them, which is why a well-built team of lower-rated fighters can beat a team of stars.</p>
+<p>Every fighter has a rating, a tier, a handful of tags and one special ability. Your team's score is built from all of those, plus how well each fighter suits the role you put them in. Higher score wins. The skill is in <em>which</em> seven you choose and <em>where</em> you put them, which is why a well-built team of lower-rated fighters can beat a team of stars.</p>
 <h2>The seven roles</h2>
 <p>Every team has the same seven slots. Each role "wants" certain tags. A fighter placed in a role that wants their tags gets a bonus, covered in <a href="/guides/scoring">How scoring works</a>.</p>
 ${table(["Role", "What it is", "Tags it wants"], ROLES.map((r) => [`<b>${esc(r.name)}</b>`, esc(r.blurb), r.wants.map(tagChip).join(" ")]))}
@@ -256,11 +293,11 @@ ${table(["Role", "What it is", "Tags it wants"], ROLES.map((r) => [`<b>${esc(r.n
 <h3>Blind Draft</h3>
 <p>Both players spin and build their seven in private, using the same rules as Spin mode. Neither sees the other's picks. When both lock in, the two teams are revealed together and scored head to head.</p>
 <h3>Auction</h3>
-<p>Fighters come up for sale one at a time. A reel spins, a fighter appears, and both players bid against a clock. Each player starts with <b>$${AUCTION_BUDGET}</b>. Every bid resets a short countdown, and when it runs out the top bidder pays what they bid and takes the fighter. A fighter you win can never be your rival's, so every purchase also takes something away from the other side. Winners place each fighter into a role immediately, and $1 per empty slot is always held back so nobody ends up short of a full team. Auction tactics are in the <a href="/guides/budget-strategy#auction">budget strategy guide</a>.</p>
+<p>Fighters come up for sale one at a time. A reel spins, a fighter appears, and both players bid against a clock. Each player starts with <b>$${AUCTION_BUDGET}</b>. Every bid resets a short countdown, and when it runs out the top bidder pays what they bid and takes the fighter. A fighter you win can never be your rival's, so every purchase also takes something away from the other side. Winners place each fighter into a role immediately, and $1 per empty slot is always held back so nobody ends up short of a full team. Auction tactics are in the <a href="/guides/auction-strategy">Auction strategy guide</a>.</p>
 <h2>Daily puzzle</h2>
-<p>Each day has one mystery character, the same for everyone. You have seven guesses. After each guess you see how it compares to the answer across six clue columns (colour-coded green for a match, amber for close, grey for a miss, with arrows for higher or lower), so you can narrow it down. Your streak is saved in your browser.</p>
+<p>Each day has one mystery character, the same for everyone. You have seven guesses. After each guess you see how it compares to the answer across six clue columns (green for a match and grey for a difference; the Debut clue shows an amber arrow pointing towards the answer's year when it is wrong), so you can narrow it down. Your streak is saved in your browser.</p>
 <h2>The ladder</h2>
-<p>In Spin and Draft your finished team climbs a ladder of ten opponent teams, each built from one anime's strongest fighters and each tougher than the last. You keep climbing until you lose a fight or clear all ten. The full list, with what each opponent is weak to, is in the <a href="/guides/ladder">ladder guide</a>.</p>
+<p>In Spin and Draft your finished team climbs a ladder of ten opponent teams, each a hand-picked squad from one anime and each boosted at least as much as the one before. You keep climbing until you lose a fight or clear all ten. The full list, with the cheapest counters against each squad, is in the <a href="/guides/ladder">ladder guide</a>.</p>
 <p><a class="cta" href="/">Start playing</a></p>
 ${adUnit()}`,
 });
@@ -290,13 +327,13 @@ shell({
 <h1>How scoring works</h1>
 <p class="lede">A team's score is simple addition on top of each fighter's rating. There is no hidden multiplier on your side, so you can always work out where every point came from. This guide walks through each layer in the order the game applies them.</p>
 <h2>1. Base rating</h2>
-<p>Every fighter has a rating from roughly 55 to 99, set by how powerful they are in their own story. It sits next to their tier: <b>SS</b>, <b>S</b>, <b>A</b>, <b>B</b> or <b>C</b>. Currently there are ${TIERS.map((t) => `${byTier[t].length} ${t}`).join(", ")}. Tier also caps how many tags a fighter can carry (${TIERS.map((t) => `${t}: ${TIER_TAG_CAP[t]}`).join(", ")}), so the strongest fighters are also the most versatile.</p>
+<p>Every fighter has a rating from ${Math.min(...CHARACTERS.map((c) => c.rating))} to ${Math.max(...CHARACTERS.map((c) => c.rating))}, set by how powerful they are in their own story. It sits next to their tier: <b>SS</b>, <b>S</b>, <b>A</b>, <b>B</b> or <b>C</b>. Currently there are ${TIERS.map((t) => `${byTier[t].length} ${t}`).join(", ")}. Tier also caps how many tags a fighter can carry (${TIERS.map((t) => `${t}: ${TIER_TAG_CAP[t]}`).join(", ")}), so the strongest fighters are also the most versatile.</p>
 <h2>2. Role fit</h2>
 <p>Each role wants certain tags. When you place a fighter, the game counts how many of their tags the role wants and adds a flat bonus.</p>
 ${table(["Matching tags", "Result", "Bonus"], [["2 or more", "Perfect fit", "+15"], ["1", "Good fit", "+5"], ["0", "Misfit", "+0"]], ["", "", "n"])}
 <p>A misfit is never punished. It just misses out on the bonus.</p>
 <h2>3. Signature role</h2>
-<p>Every fighter has one role they are known for. Place them there and it always counts as a perfect fit, whatever their tags say, plus a further <b>+10</b>. That is <b>+25</b> over their base rating, every time. Anywhere else, the normal tag-fit rules apply.</p>
+<p>Every fighter has one role they are known for. Place them there and it always counts as a perfect fit, whatever their tags say, plus a further <b>+10</b>. That is <b>+25</b> over their base rating, every time. Support and Support II count as one signature family, so a Support specialist gets the full +25 in either seat. Anywhere else, the normal tag-fit rules apply.</p>
 <div class="box"><b>Worked example: ${esc(exChar.name)}</b> (${esc(exChar.series)}, rating ${exChar.rating}, signature role ${esc(roleName(exChar.role))}).
 <ul>
 <li>In <b>${esc(exBest.r.name)}</b>: ${exBest.fit.label.toLowerCase()}, ${exBest.fit.bonus >= 0 ? "+" : ""}${exBest.fit.bonus} on top of ${exChar.rating} = <b>${exBest.total}</b>.</li>
@@ -304,7 +341,7 @@ ${table(["Matching tags", "Result", "Bonus"], [["2 or more", "Perfect fit", "+15
 </ul>
 Same fighter, a ${exBest.total - exWorst.total}-point swing from where you seat them.</div>
 <h2>4. Abilities</h2>
-<p>Most fighters have one ability. There are eight kinds:</p>
+<p>Every fighter has one ability. There are ${new Set(CHARACTERS.map((c) => c.ability.type)).size} kinds in use:</p>
 ${table(["Ability type", "What it does"], abilityKinds.map(([a, d]) => [`<b>${a}</b>`, d]))}
 <h2>5. Counters</h2>
 <p>Your whole team can earn a bonus by out-countering the opponent's tags. This is covered in detail in <a href="/guides/counters">the counter guide</a>. In short: each of 13 relationships, such as Barrier &gt; Element, pays a bonus when your team has more of the winning tag than the opponent has of the losing tag. Rewards start at ${COUNTER_TIERS.situational.one}, ${COUNTER_TIERS.core.one} or ${COUNTER_TIERS.strong.one}, grow by 5 for each extra tag of advantage, and cap at +20.</p>
@@ -323,17 +360,17 @@ ${adUnit()}`,
 // COUNTERS
 // ════════════════════════════════════════════════════════════════════════════
 const counterRows = [...COUNTERS].sort((x, y) => tierOrder[x.tier] - tierOrder[y.tier]).map((c) => [
-  `<b>${label(c)}</b>`, `${tagChip(c.win)} beats ${tagChip(c.lose)}`, COUNTER_TIERS[c.tier].label, `+${counterReward(c, 1)}`, `+${counterReward(c, 2)}`, `+${counterReward(c, 3)}`,
+  `<b>${label(c)}</b>`, `${tagChip(c.win)} beats ${tagChip(c.lose)}`, COUNTER_TIERS[c.tier].label, `+${counterReward(c, 1)}`, `+${counterReward(c, 2)}`, `+${counterReward(c, 3)}`, `+${counterReward(c, 4)}`,
 ]);
 shell({
   file: "guides/counters.html", canonical: "/guides/counters", active: "/guides",
-  title: "The animeVS tag counter web", description: "All 13 tag counter relationships in animeVS, what each tag beats and is weak to, how rewards scale with tag advantage, and what every tag means.",
+  title: "The tag counter web", description: `All ${COUNTERS.length} tag counters in animeVS: what each tag beats and is weak to, how the reward grows with your advantage, and what every tag means.`,
   body: `${crumbs(["/", "Home"], ["/guides", "Guides"], [null, "Counters"])}
 <h1>The tag counter web</h1>
-<p class="lede">Every fighter carries tags such as melee, barrier or stealth. Tags are not just labels: 13 of them beat other tags, and a team that has more of the winning tag than the opponent has of the losing one earns a bonus. It is how a lower-rated team beats a stronger one.</p>
+<p class="lede">Every fighter carries tags such as melee, barrier or stealth. Tags are not just labels. There are ${COUNTERS.length} match-ups in which one tag beats another, and a team that has more of the winning tag than the opponent has of the losing one earns a bonus. It is how a lower-rated team beats a stronger one.</p>
 <h2>How a counter pays out</h2>
 <p>For each relationship, the game compares your count of the winning tag against the opponent's count of the losing tag. If you have more, you earn the edge. Your <em>advantage</em> is the difference. The reward starts at a base set by the relationship's tier (${COUNTER_TIERS.situational.label} ${COUNTER_TIERS.situational.one}, ${COUNTER_TIERS.core.label} ${COUNTER_TIERS.core.one}, ${COUNTER_TIERS.strong.label} ${COUNTER_TIERS.strong.one}), then adds 5 for each extra point of advantage, capped at +20.</p>
-${table(["Relationship", "Meaning", "Tier", "Advantage 1", "Advantage 2", "Advantage 3+"], counterRows, ["", "", "", "n", "n", "n"])}
+${table(["Relationship", "Meaning", "Tier", "Advantage 1", "Advantage 2", "Advantage 3", "Advantage 4+"], counterRows, ["", "", "", "n", "n", "n", "n"])}
 <p class="small muted">Counter immunity abilities cancel the opponent's single strongest counter bonus. Tag projection abilities count as an extra copy of a tag for this calculation only.</p>
 <h2>What each tag beats, and what beats it</h2>
 <p>Use this as a cheat sheet when you can see what the opponent is carrying. The count column is how many of the ${CHARACTERS.length} fighters have the tag, which tells you how easy it is to stack.</p>
@@ -347,9 +384,9 @@ ${table(["Tag", "Fighters", "Beats", "Weak to"], TAGS.map((t) => [
 <h2>Using counters when you build</h2>
 <ul>
 <li><b>Count before you commit.</b> One extra copy of a strong-tier tag can be worth more than a handful of rating points. A single point of advantage on a Strong relationship pays +${COUNTER_TIERS.strong.one}.</li>
-<li><b>Stacking beats spreading.</b> Because the reward grows with advantage, concentrating on one or two winning tags usually pays more than collecting a little of everything.</li>
-<li><b>Mind your own weak spot.</b> If your whole team is melee, every opponent with range tags is earning Range &gt; Melee against you.</li>
-<li><b>Check the ladder.</b> Each rung has a predictable tag profile, and the <a href="/guides/ladder">ladder guide</a> lists the counters worth chasing against each.</li>
+<li><b>Open a new counter before deepening an old one.</b> The first point of advantage in a match-up pays ${Math.min(...Object.values(COUNTER_TIERS).map((t) => t.one))} to ${Math.max(...Object.values(COUNTER_TIERS).map((t) => t.one))}. Each further point in the same match-up adds only 5, and nothing once it reaches +${counterReward({ tier: "strong" }, 99)}. So a second copy of a tag is worth less than a first copy of a different winning tag.</li>
+<li><b>Your weak spot is the tag you lack.</b> A counter is blocked by carrying the losing tag, not by avoiding it. If your team has no melee at all, a single range tag on the other side earns Range &gt; Melee against you. Seven melee fighters cannot be out-counted that way, because the opponent would need eight range tags.</li>
+<li><b>Look for what the rival is missing.</b> The cheapest counters are the ones where the opponent has none of the losing tag, since one fighter with the winning tag is then enough. The <a href="/guides/ladder">ladder guide</a> lists those for every rung.</li>
 </ul>
 ${adUnit()}`,
 });
@@ -362,33 +399,44 @@ const rungHtml = LADDER.map((rung) => {
   const counts = {};
   chars.forEach((c) => c.tags.forEach((t) => (counts[t] = (counts[t] || 0) + 1)));
   const top = Object.entries(counts).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).slice(0, 4);
-  const opps = COUNTERS.map((e) => ({ e, n: counts[e.lose] || 0 })).filter((x) => x.n > 0)
-    .sort((x, y) => counterReward(y.e, 1) - counterReward(x.e, 1) || y.n - x.n).slice(0, 3);
-  const bonus = rung.rung >= 6 ? " From this rung up, <b>clutch</b> abilities on your team switch on." : "";
+  // A counter pays when you carry MORE of the winning tag than the rival carries of the
+  // losing one. So the counters worth chasing are the ones where the rival has few or
+  // none of the losing tag: with none, a single fighter with the winning tag is enough.
+  const opps = COUNTERS.map((e) => ({ e, n: counts[e.lose] || 0, need: (counts[e.lose] || 0) + 1 })).filter((x) => x.need <= 3)
+    .sort((x, y) => x.need - y.need || counterReward(y.e, 1) - counterReward(x.e, 1) || tagCounts[y.e.win] - tagCounts[x.e.win]).slice(0, 5);
+  // The rival's own counters are blocked by carrying enough of the tag they beat.
+  const threats = COUNTERS.map((e) => ({ e, n: counts[e.win] || 0 })).filter((x) => x.n > 0 && x.n <= 3)
+    .sort((x, y) => counterReward(y.e, 1) - counterReward(x.e, 1) || x.n - y.n).slice(0, 3);
+  const rivalClutch = chars.filter((c) => c.ability?.type === "clutch");
+  const clutchNote = rung.rung < 6 ? "" : ` ${rung.rung === 6 ? "From this rung up, <b>clutch</b> abilities switch on, for your fighters and for the rival's." : "<b>Clutch</b> abilities are active."}${rivalClutch.length ? ` On this squad that means ${rivalClutch.map((c) => `${esc(c.name)} (+${c.ability.x})`).join(" and ")}.` : ""}`;
+  const oppLine = ({ e, n, need }) => (n === 0
+    ? `<li><b>${label(e)}</b>: they field no ${e.lose}-tagged fighters, so a single ${e.win} tag earns +${counterReward(e, 1)}. ${tagCounts[e.win]} fighters in the roster have it.</li>`
+    : `<li><b>${label(e)}</b>: they field ${n} ${e.lose}-tagged fighter${n === 1 ? "" : "s"}, so ${need} ${e.win} tags earn +${counterReward(e, 1)}.</li>`);
   return `<h2 id="rung-${rung.rung}">Rung ${rung.rung}: ${esc(rung.title)}</h2>
-<p><b>${esc(rung.universe)}</b> &middot; opponent boost <b>${rung.boost}</b> &middot; average rating <b>${avg(chars.map((c) => c.rating)).toFixed(1)}</b>.${bonus}</p>
+<p><b>${esc(rung.universe)}</b> &middot; opponent boost <b>${rung.boost}</b> &middot; average rating <b>${avg(chars.map((c) => c.rating)).toFixed(1)}</b>.${clutchNote}</p>
 ${table(["Fighter", "Tier", "Rating", "Tags"], chars.map((c) => [`<b>${esc(c.name)}</b>`, tierBadge(c.tier), String(c.rating), c.tags.map(tagChip).join(" ")]), ["", "", "n", ""])}
 <p><b>Their profile:</b> ${top.map(([t, n]) => `${n} &times; ${tagChip(t)}`).join(" ")}.</p>
-<p><b>Counters worth building toward:</b></p>
-<ul>${opps.map(({ e, n }) => `<li>${label(e)}: they field ${n} ${e.lose}-tagged fighter${n > 1 ? "s" : ""}. Bring more than ${n} ${e.win} tag${n > 0 ? "s" : ""} to earn +${counterReward(e, 1)}, rising to +${Math.min(20, counterReward(e, 1) + 5)} with one more.</li>`).join("")}</ul>`;
+<p><b>Cheapest counters against them:</b></p>
+${opps.length ? `<ul>${opps.map(oppLine).join("")}</ul>` : `<p class="muted">This squad covers every losing tag at least three times over, so no counter comes cheaply here.</p>`}
+${threats.length ? `<p><b>Their counters you can block:</b> ${threats.map(({ e, n }) => `${label(e)} (they have ${n} ${e.win}; carry ${n} ${e.lose} tag${n === 1 ? "" : "s"} and it pays them nothing)`).join("; ")}.</p>` : ""}`;
 }).join("\n");
 shell({
   file: "guides/ladder.html", canonical: "/guides/ladder", active: "/guides",
-  title: "The animeVS 10-rung ladder", description: "Every opponent on the animeVS ladder: all ten teams, their fighters and tags, the boost each gets, and the tag counters worth building toward on each rung.",
+  title: `The ${LADDER.length}-rung ladder`, description: "Every opponent on the animeVS ladder: all ten squads, their fighters and tags, the boost each gets, and the cheapest counters against each one.",
   body: `${crumbs(["/", "Home"], ["/guides", "Guides"], [null, "Ladder"])}
 <h1>The 10-rung ladder</h1>
-<p class="lede">In Spin and Draft, your team climbs ten opponent teams in a fixed order. Each is the seven highest-rated fighters of a single anime, and each is boosted a little more than the last. You keep climbing until you lose a fight or clear the top.</p>
-<p>The ladder is hard on purpose. In our own testing, 1,500 random legal teams reached an average of about four rungs, and none of them cleared all ten. A team built carefully inside the ${BUDGET}-credit Draft budget can clear every rung, so the top is reachable but earned.</p>
-<div class="box gold"><b>How opponents are scored:</b> each ladder team is placed in the roles that suit it best, scored like yours, then its base score is multiplied by the rung's boost (shown below). Ladder teams do not earn duo synergy, but you do. Your team is never multiplied.</div>
+<p class="lede">In Spin and Draft, your team climbs ten opponent teams in a fixed order. Each is a hand-picked squad of seven well-known fighters from a single anime, and each is boosted at least as much as the one before. You keep climbing until you lose a fight or clear the top.</p>
+<p>The ladder is hard on purpose. In testing, random teams that fit the budget stall around the middle and almost none clear all ten; the measured figures are in <a href="/guides/common-mistakes">Six mistakes that end runs early</a>. A team built carefully inside the ${BUDGET}-credit Draft budget can clear every rung, so the top is reachable but earned.</p>
+<div class="box gold"><b>How opponents are scored:</b> each rival fighter is scored in their own best role, even when two of them want the same one. You have to fill seven different roles; they do not. The squad's base score is then multiplied by the rung's boost (shown below), and its clutch abilities switch on from rung 6 just as yours do. Ladder squads do not earn duo synergy, but you do. Your team is never multiplied.</div>
 ${table(["Rung", "Opponent", "Anime", "Boost"], LADDER.map((r) => [String(r.rung), `<a href="#rung-${r.rung}">${esc(r.title)}</a>`, esc(r.universe), String(r.boost)]), ["n", "", "", "n"])}
 ${adUnit()}
 ${rungHtml}
 <h2>General advice for the climb</h2>
 <ul>
 <li><b>Rungs 1 to 3 are the proving ground.</b> Most teams that fail early fail because they ignored role fit. Check every placement.</li>
-<li><b>Rungs 4 to 5 punish stacking one tag.</b> Opponents here carry several relationships you may be weak to.</li>
-<li><b>Rungs 6 to 10 reward clutch abilities</b> and duo synergy. These are the rungs where an extra +12 or +25 decides the fight.</li>
-<li><b>The last two rungs share the highest boost.</b> There is no soft landing at the top.</li>
+<li><b>The middle is where most runs end.</b> Rival scores step up there while the counters an average team happens to carry stop paying. Check the cheapest counters for rungs 5 to 7 before you draft.</li>
+<li><b>Rungs 6 to 10 reward clutch abilities</b> and duo synergy. These are the rungs where an extra +${DUO_BONUS} or +25 decides the fight. Remember the rival's clutch fighters gain too.</li>
+${LADDER[LADDER.length - 1].boost === LADDER[LADDER.length - 2].boost ? `<li><b>The last two rungs share the highest boost.</b> There is no soft landing at the top.</li>` : ""}
 </ul>
 <p><a class="cta" href="/">Climb the ladder</a></p>`,
 });
@@ -429,9 +477,9 @@ ${table(["Fighter", "Tier", "Rating", "Cost", "Per credit", "Signature role"], p
 <ul>
 <li><b>Anchor to the credit cost.</b> It is a fair-price guide on the same scale as your $${AUCTION_BUDGET}. Paying well over it for a fighter needs a reason, such as a perfect fit or a duo partner you already hold.</li>
 <li><b>Every win is also a denial.</b> A fighter you buy is gone from your rival for good. Sometimes pushing the price up on a fighter you don't want hurts them by draining their money. Be careful: it can leave you holding the fighter.</li>
-<li><b>The reserve rule shapes late bidding.</b> Each player always keeps $1 for every empty slot. Your cap per bid shrinks as you fill slots, so your cheap picks are best taken early or late, not by accident in the middle.</li>
-<li><b>If your rival cannot raise, the lot sells at once.</b> A bid that exceeds what they can afford ends it immediately. Knowing their remaining money tells you when a modest bid is enough.</li>
-<li><b>Passing is a move.</b> A rival who passes on a lot concedes it to you at the current bid, so you can pick up value when they are conserving money.</li>
+<li><b>The reserve rule shapes late bidding.</b> Each player always keeps $1 back for every slot still to fill after the one being bid on. That reserve starts at $6 and falls to nothing as your team fills, so the most you can bid on one fighter is your money minus the reserve.</li>
+<li><b>If your rival cannot raise, the lot sells at once.</b> A bid they cannot beat ends it immediately, and matching the most they could bid is enough; you do not need to go a dollar over. Knowing their remaining money tells you when a modest bid will do.</li>
+<li><b>Passing is a move.</b> If you are the top bidder and your rival passes, the fighter is yours at that price, so you can pick up value when they are conserving money. With no bid yet, a pass is only a pass: the lot goes unsold if you both pass.</li>
 <li><b>Think about roles as you win.</b> You must place each fighter straight away, so the role fit hints on the placement buttons are part of your decision to bid.</li>
 </ul>
 <p><a class="cta" href="/">Try a Draft run</a></p>`,
@@ -460,7 +508,7 @@ shell({
 <select id="tier" aria-label="Filter by tier"><option value="">All tiers</option>${TIERS.map((t) => `<option>${t}</option>`).join("")}</select>
 </div>
 <div class="jump">${SERIES.map((s) => `<a href="#${slug(s)}">${esc(s)}</a>`).join("")}</div>
-<p id="count" class="muted small" style="margin-top:14px"></p>
+<p id="count" class="muted small" style="margin-top:14px" aria-live="polite"></p>
 ${adUnit()}
 ${sections}
 <script>
@@ -489,7 +537,7 @@ ${sections}
 // ════════════════════════════════════════════════════════════════════════════
 shell({
   file: "about.html", canonical: "/about", active: "/about",
-  title: "About animeVS", description: "About animeVS: a free, independent anime team-drafting game. What it is, how it is built, how the ratings are decided and how to support it.",
+  title: "About animeVS, the anime team-drafting game", description: "About animeVS: a free, independent anime team-drafting game. What it is, how it is built, how the ratings are decided and how to support it.",
   body: `${crumbs(["/", "Home"], [null, "About"])}
 <h1>About animeVS</h1>
 <p class="lede">animeVS is a free browser game about building the best seven-fighter anime team. It is made and run by one independent developer, with no studio, no publisher and no account system.</p>
@@ -498,7 +546,7 @@ shell({
 <h2>Deterministic by design</h2>
 <p>There is no randomness in scoring. Randomness only appears when fighters are drawn. Once you have a team, the result is pure arithmetic that the <a href="/guides/scoring">scoring guide</a> lays out in full. That is what makes the game worth analysing: you can reason about why a team won.</p>
 <h2>How the ratings are decided</h2>
-<p>Ratings reflect each fighter's power in their own story. They are hand-tuned, then run through automated balance tests: thousands of simulated teams must stay unable to clear the full ladder by luck, a well-built team must still be able to, no calculation may produce an invalid number, and live auctions are simulated bot against bot to check they always finish fairly. These are judgement calls and fans will disagree. Tell us where you think a fighter is mis-rated through the Feedback button in the game.</p>
+<p>Ratings reflect each fighter's power in their own story. They are hand-tuned, then run through automated balance tests: well over a thousand random teams are sent up the ladder and fewer than one in twenty may clear it, a well-built team must still be able to, no calculation may produce an invalid number, and live auctions are simulated bot against bot to check they always finish fairly. These are judgement calls and fans will disagree. Tell us where you think a fighter is mis-rated through the Feedback button in the game.</p>
 <h2>Built with</h2>
 <p>animeVS is a React and Vite web app. Live rooms use a small Supabase database. The guides and character pages on this site are generated from the same data file the game runs on, so they always match the game.</p>
 <h2>Fan project notice</h2>
@@ -514,7 +562,7 @@ shell({
   body: `${crumbs(["/", "Home"], [null, "Privacy"])}
 <h1>Privacy policy</h1>
 <p class="muted">Last updated: ${SITE.updated}</p>
-<p class="lede">The short version: animeVS has no accounts and does not ask for your name or email. This page explains everything that is stored or shared, so you can decide what you are comfortable with.</p>
+<p class="lede">The short version: animeVS has no accounts and never requires your name or email. This page explains everything that is stored or shared, so you can decide what you are comfortable with.</p>
 <h2>What is stored in your browser</h2>
 <p>The game saves a few things on your own device, using your browser's local storage and session storage, so it can remember you between visits. These are not sent to us:</p>
 <ul>
@@ -532,12 +580,21 @@ shell({
 <h2>The feedback form</h2>
 <p>If you use Feedback in the game, what you type is sent through the Web3Forms service to the developer's inbox, along with the mode you were in. Only include contact details if you want a reply.</p>
 <h2>Advertising</h2>
-<p>Some content pages on this site (guides and the character database) may show ads served by Google AdSense. Ads are never shown on the game screens themselves. Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to this and other websites. Google's use of advertising cookies enables it and its partners to serve ads to you based on your visit to this site and/or other sites on the internet.</p>
+<p>Some content pages on this site (guides and the character database) may show ads served by Google AdSense. No ad units are placed on the game screens. Google's advertising script is loaded on every page of the site, including the game page, so that Google can review the site and serve those ads; that script is Google's and may set or read cookies. Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to this and other websites. Google's use of advertising cookies enables it and its partners to serve ads to you based on your visit to this site and/or other sites on the internet.</p>
 <ul>
 <li>You can opt out of personalised advertising at <a href="https://adssettings.google.com" rel="noopener">Google Ads Settings</a>, or at <a href="https://www.aboutads.info" rel="noopener">aboutads.info</a>.</li>
 <li>You can read how Google uses information from sites that use its services at <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">policies.google.com/technologies/partner-sites</a>.</li>
 <li>Where required, such as in the UK and EEA, a consent message lets you choose whether cookies are used for ads.</li>
 </ul>
+<h2>Companies that handle data for this site</h2>
+<p>Like any website, this one cannot be shown to you without your browser connecting to the services that run it, and each of them necessarily sees your IP address and basic browser details when it does:</p>
+<ul>
+<li><b>Vercel</b> hosts the site and provides the analytics described above.</li>
+<li><b>Supabase</b> stores live Versus rooms and carries the live updates between the two players while a room is open.</li>
+<li><b>Web3Forms</b> delivers the feedback form, only if you send feedback. An email address is optional and is used only to reply.</li>
+<li><b>Google</b> provides the advertising script described above.</li>
+</ul>
+<p>The fonts are served from this site itself, not from a font service. Tapping the Ko-fi support link takes you to Ko-fi, which has its own privacy policy.</p>
 <h2>Children</h2>
 <p>animeVS is a general-audience game and is not directed at children under 13. We do not knowingly collect personal information from children.</p>
 <h2>Your rights</h2>
@@ -551,14 +608,15 @@ shell({
 const faq = [
   ["Why is my favourite fighter rated so low?", "Ratings are the developer's judgement of in-story power, tuned so the ladder stays fair. Tell us your case through the Feedback button in the game; balance suggestions are read and often acted on."],
   ["Can you add a character or anime?", `Requests are welcome. Roster additions need tags, a signature role, an ability and a balanced rating, so they are added in batches. The roster currently has ${CHARACTERS.length} fighters across ${SERIES.length} series.`],
-  ["Does the game save my progress?", "Spin and Draft runs are not saved between visits. The Daily puzzle remembers your streak in your browser. Your result can be shared as a link."],
+  ["Does the game save my progress?", "A run in progress is not saved if you leave it. Your record (rank, XP, best rung and run counts) and your Daily streak are kept in your browser, and any finished result can be shared as a link."],
   ["How do I play with a friend?", "Open Versus, choose Auction or Blind Draft, create a room and send them the invite link. They join on their own device."],
   ["Is it really free?", "Yes. There are no accounts, no paywalls and no in-game purchases. Optional support is through Ko-fi."],
   ["Is animeVS official?", "No. It is an independent fan project and is not affiliated with any anime studio, publisher or rights holder."],
 ];
 shell({
   file: "contact.html", canonical: "/contact", active: "",
-  title: "Contact", description: "How to contact the animeVS developer: bug reports, balance feedback, character requests and rights-holder enquiries. Plus answers to common questions.",
+  jsonLd: { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, an]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: an } })) },
+  title: "Contact animeVS and FAQ", description: "How to contact the animeVS developer about bugs, balance, character requests and rights-holder enquiries, plus answers to common questions.",
   body: `${crumbs(["/", "Home"], [null, "Contact"])}
 <h1>Contact</h1>
 <p class="lede">The quickest way to reach the developer is the <b>Feedback</b> button at the top of the game. It lets you send a bug report, a suggestion or a balance comment in a few taps.</p>
@@ -645,14 +703,14 @@ ${budget ? `<p class="small">Budget pick (5 credits or less): <b>${esc(budget.c.
   shell({
     file: "guides/tier-list.html", canonical: "/guides/tier-list", active: "/guides",
     title: "animeVS tier list and best picks by role",
-    description: `Every animeVS fighter ranked by tier, the five strongest picks for each of the seven roles once role fit is counted, budget picks, and the clutch fighters for rungs 6 to 10.`,
+    description: `Every animeVS fighter ranked by tier, the five strongest picks for each of the seven roles, budget picks, and the clutch fighters for rungs 6 to 10.`,
     body: `${crumbs(["/", "Home"], ["/guides", "Guides"], [null, "Tier list"])}
 <h1>Tier list and best picks by role</h1>
 <p class="lede">A raw tier list only tells you who is strongest on paper. In animeVS a fighter's real value depends on the seat you give them, so this page ranks fighters both ways: by base rating, and by what they actually score in each of the seven roles.</p>
 <p>Every number here is calculated from the game's live data each time the site is built, so it always matches what you see in a run. For how role fit and signature bonuses are added, see <a href="/guides/scoring">How scoring works</a>.</p>
 <h2>The top ten by base rating</h2>
 ${table(["#", "Fighter", "Series", "Tier", "Rating", "Cost", "Signature role"], top10.map((c, i) => [String(i + 1), `<b>${esc(c.name)}</b>`, esc(c.series), tierBadge(c.tier), String(c.rating), String(c.cost), esc(roleName(c.role))]), ["n", "", "", "", "n", "n", ""])}
-<p>The top of the roster is crowded: several fighters share the highest ratings, and the gap between first and tenth is only ${top10[0].rating - top10[9].rating} points. Role placement alone is worth up to +25, so the order of this table is far less important than it looks.</p>
+<p>The top of the roster is crowded: several fighters share the highest ratings, and the gap between first and tenth is only ${top10[0].rating - top10[9].rating} point${top10[0].rating - top10[9].rating === 1 ? "" : "s"}. Role placement alone is worth up to +25, so the order of this table is far less important than it looks.</p>
 <h2>Best picks for each role</h2>
 <p>"In this role" is base rating plus the role-fit bonus (+15 for two or more matching tags, +5 for one), the +10 signature bonus where it applies, and any ability that only works in that seat. Counters, duo synergy and ladder-only bonuses are left out because they depend on the rest of your team and the opponent.</p>
 ${roleTables}
@@ -662,7 +720,7 @@ ${adUnit()}
 ${table(["Fighter", "Best role score", "Worst role score", "Swing"], bigSwing.map((x) => [`<b>${esc(x.c.name)}</b><br><span class="muted small">best as ${esc(roleName(x.c.role))}</span>`, String(x.best), String(x.worst), `+${x.best - x.worst}`]), ["", "n", "n", "n"])}
 <h2>Clutch picks for rungs 6 to 10</h2>
 <p>Clutch abilities add rating only on the hard half of the ladder (rungs 6 to 10), which is exactly where most runs end. If your team keeps falling at Cursed Elite or Soul Society, these are the fighters to look for.</p>
-${table(["Fighter", "Tier", "Rating", "Clutch bonus", "Cost"], clutch.slice(0, 12).map((c) => [`<b>${esc(c.name)}</b><br><span class="muted small">${esc(c.ability.name)}</span>`, tierBadge(c.tier), String(c.rating), `+${c.ability.x || 0}`, String(c.cost)]), ["", "", "n", "n", "n"])}
+${table(["Fighter", "Tier", "Rating", "Clutch bonus", "Cost"], clutch.map((c) => [`<b>${esc(c.name)}</b><br><span class="muted small">${esc(c.ability.name)}</span>`, tierBadge(c.tier), String(c.rating), `+${c.ability.x || 0}`, String(c.cost)]), ["", "", "n", "n", "n"])}
 ${overwhelm.length ? `<p>A different kind of power spike: <b>overwhelm</b> abilities pay out only if that fighter is the highest-rated member of your team. ${overwhelm.length} fighters have one (${nameList(overwhelm.slice(0, 6))}${overwhelm.length > 6 ? " and others" : ""}), so they shine as the star of a budget team and do nothing beside a stronger captain.</p>` : ""}
 <h2>Every tier at a glance</h2>
 ${tierLists}
@@ -756,7 +814,7 @@ ${adUnit()}
 ${table(["Fighter", "Series", "Pairs they belong to", "Cost"], hubs.map((h) => [`<b>${esc(h.c.name)}</b>`, esc(h.c.series), String(h.n), String(h.c.cost)]), ["", "", "n", "n"])}
 <h2>Groups of three: +${DUO_BONUS * 3}</h2>
 <p>When three fighters are all paired with each other, the team collects three bonuses. There are ${trios.length} such groups in the current roster, cheapest first:</p>
-${table(["Group", "Series", "Total cost", "Bonus"], trios.slice(0, 12).map((t) => [`<b>${nameList(t)}</b>`, esc(t[0].series), String(t.reduce((s2, c) => s2 + c.cost, 0)), `+${DUO_BONUS * 3}`]), ["", "", "n", "n"])}
+${table(["Group", "Series", "Total cost", "Bonus"], trios.map((t) => [`<b>${nameList(t)}</b>`, esc(t[0].series), String(t.reduce((s2, c) => s2 + c.cost, 0)), `+${DUO_BONUS * 3}`]), ["", "", "n", "n"])}
 <h2>Can a team from one anime clear the ladder?</h2>
 <p>Synergy pushes you towards picking from one series, so we tested it. For each anime we checked every possible seven-fighter team from that series that fits the ${BUDGET}-credit Draft budget, kept the strongest candidates, gave each fighter its best seat, and sent the team up the real ladder. The table shows each anime's best result.</p>
 ${table(["Series", "Best team found", "Cost", "Pairs", "Rungs cleared"], ranked.map((m) => [`<b>${esc(m.sr)}</b>`, `<span class="small">${nameList(m.team.map((x) => x.character))}</span>`, String(m.cost), String(m.duos), `<b>${m.reached}</b>/${LADDER.length}`]), ["", "", "n", "n", "n"])}
@@ -838,7 +896,7 @@ ${SERIES.filter((sr) => pairs.some((p) => p.a.series === sr)).map((sr) => `<h3>$
 <h2>The reserve rule: how much you can really bid</h2>
 <p>The game always keeps <b>$1 back for every empty slot after this one</b>, so nobody can spend themselves into an unfinishable team. Your real maximum bid is your money minus that reserve. The table shows what that means in practice:</p>
 ${table(["Fighters you already own", "Held back", "Max bid with $30 left", "Max bid with $15 left"], maxBidRows, ["n", "n", "n", "n"])}
-<p>Early on, $6 of your money is untouchable. Watch your rival's money and fighter count: you can work out the most they can bid, and a bid one dollar above that ends the lot immediately.</p>
+<p>Early on, $6 of your money is untouchable. Watch your rival's money and fighter count: you can work out the most they can bid, and a bid equal to that ends the lot immediately, because they would have to beat it.</p>
 ${adUnit()}
 <h2>What a fair price looks like</h2>
 <p>To see where prices settle, we ran ${GAMES} complete auctions between two simple bots that each value a fighter at roughly their Draft cost (with some randomness either way) and stop bidding once the price passes that. These are not real players, but they show the shape of the market.</p>
@@ -855,7 +913,7 @@ ${autoFilled ? `<li>${Math.round(100 * autoFilled / players)}% of players ended 
 <li><b>Price fighters by your empty seats, not their rating.</b> A fighter who scores a perfect fit plus signature in one of your open roles is worth more to you than a higher-rated fighter with nowhere good to sit. The <a href="/guides/tier-list">tier list</a> shows each fighter's score in every role.</li>
 <li><b>Count synergy before you bid.</b> If you already own one half of a pair, the other half is worth an extra +${DUO_BONUS} to you and nothing extra to your rival. The <a href="/guides/synergy">synergy guide</a> lists every pair.</li>
 <li><b>Deny, carefully.</b> Raising the price of a fighter your rival needs drains their money, but if they pass you are left holding a fighter you didn't want.</li>
-<li><b>Use the cheap middle of the match.</b> Prices tend to dip when both players are saving for a star. That is the time to pick up good-fit B and C tier fighters for a few dollars.</li>
+<li><b>Use the cheap middle of the match.</b> When your rival is holding money back for a star, good-fit B and C tier fighters can go for a few dollars. Take them rather than leaving seats for the auto-fill.</li>
 <li><b>Don't finish with cash.</b> Unspent money scores nothing. In the last few slots, bid up to your maximum on anything that fits.</li>
 </ul>
 <p>New to the mode? Read <a href="/guides/how-to-play">How to play</a>, then challenge a friend from the Versus menu.</p>
@@ -935,31 +993,31 @@ ${autoFilled ? `<li>${Math.round(100 * autoFilled / players)}% of players ended 
   shell({
     file: "guides/first-run.html", canonical: "/guides/first-run", active: "/guides",
     title: "Your first run, step by step",
-    description: "A complete animeVS run worked through from the draw to the rung that ends it: seven real fighters, where each one sits, every score on the way up, and the one swap that takes the team further.",
+    description: "A complete animeVS run worked through rung by rung: seven real fighters, where each one sits, every score, and the one swap that takes the team further.",
     body: `${crumbs(["/", "Home"], ["/guides", "Guides"], [null, "Your first run"])}
 <h1>Your first run, step by step</h1>
-<p class="lede">The rules of animeVS fit on a postcard, but it is hard to see how they add up until you watch one team go through them. This page follows a single, ordinary team from the draw to the rung that stops it, with the real scores at every step. The team was not picked to look good: it is the first one out of a batch of ${SAMPLE} randomly drawn teams that stalls in the middle of the ladder, which is what most teams do, and that scores worse when its fighters are seated carelessly, which most teams also do.</p>
+<p class="lede">The rules of animeVS fit on a postcard, but it is hard to see how they add up until you watch one team go through them. This page follows a single, ordinary team from the draw to the rung that stops it, with the real scores at every step. The team was not picked to look good: it is the first of ${SAMPLE} randomly drawn teams that stalls in the middle of the ladder and scores worse when seated carelessly. Most teams do both.</p>
 <h2>The seven fighters</h2>
 <p>These seven cost ${exCost} of the ${BUDGET} credits a Draft run allows: ${nameList(ex.cs)}. On paper their ratings add up to ${ex.cs.reduce((s, c) => s + c.rating, 0)}. That number is not the team's score. It is only the starting point, and the first decision you make moves it a long way.</p>
 <h2>Step one: who sits where</h2>
-<p>Suppose you seat the fighters in the order they arrived, filling Captain first and Healer last. That earns ${fitPoints(ex.naive)} points of role fit and the team reaches rung ${ex.rn}. Seat the same seven fighters where their tags and signature roles point, and they earn ${fitPoints(ex.best)} points of role fit and reach rung ${ex.rb}. Nothing was bought and nothing was swapped. The only difference is the seating.</p>
+<p>Suppose you seat the fighters in the order they arrived, filling Captain first and Healer last. That earns ${fitPoints(ex.naive)} points of role fit and the team clears ${ex.rn} rung${ex.rn === 1 ? "" : "s"}. Seat the same seven fighters where their tags and signature roles point, and they earn ${fitPoints(ex.best)} points of role fit and clear ${ex.rb}. Nothing was bought and nothing was swapped. The only difference is the seating.</p>
 ${exTable(ex.best)}
 <p>The last column is why. A perfect fit is worth +15 and a signature role adds +10 on top, so a fighter in the right seat can be worth 25 points more than the same fighter in the wrong one. Over seven seats that gap decides more runs than any single star does.</p>
 ${adUnit()}
 <h2>Step two: the climb</h2>
 <p>With the seating settled, the team's score is recalculated against every rival, because counters depend on who you are facing. This is the whole climb:</p>
 ${table(["Rung", "Rival squad", "Your score", "From counters", "From synergy", "Rival score", "Result"], exRows, ["n", "", "n", "n", "n", "n", ""])}
-<p>Two things are worth noticing. Your own score moves from rung to rung even though the team never changes, and nearly all of that movement comes from the counters column. Synergy does not move at all: a pair pays the same against every rival. And the rival's score tends to climb, because every rung multiplies the rival squad's strength a little more than the last.</p>
+<p>Three things are worth noticing. Your own score moves from rung to rung even though the team never changes, and nearly all of that movement comes from the counters column. Synergy does not move at all: a pair pays the same against every rival. And the rival's score tends to climb, because every rung multiplies the rival squad's strength a little more than the last.</p>
 ${exFall ? `<h2>Step three: where it ends, and why</h2>
 <p>The run ends at rung ${exFall.r.rung} against ${rungName(exFall.r)}, ${exFall.res.them.total.toFixed(0)} to ${exFall.res.me.total.toFixed(0)}. The gap is ${(exFall.res.them.total - exFall.res.me.total).toFixed(0)} points. ${fallEdges.length ? `The rival squad also earned counters of its own against this team: ${fallEdges.join(", ")}.` : "The rival squad earned no counters against this team, so the gap is rating and role fit alone."} However small the gap is, it will be exactly the same on the next attempt, because there is no luck in a battle. It only closes if the team changes.</p>` : ""}
 ${swap && swap.reached > ex.rb ? `<h2>Step four: one change</h2>
-<p>Every possible single swap that still fits the budget was tried. The best one takes out <b>${esc(swap.out.name)}</b> (${swap.out.cost} credits) and brings in <b>${esc(swap.c.name)}</b> (${swap.c.cost} credits, ${esc(swap.c.series)}), seated as ${esc(seat(swap.team, swap.c))}. With that one change, and the seats re-chosen around it, the team reaches rung ${swap.reached} instead of rung ${ex.rb}.</p>
+<p>Every possible single swap that still fits the budget was tried. The best one takes out <b>${esc(swap.out.name)}</b> (${swap.out.cost} credits) and brings in <b>${esc(swap.c.name)}</b> (${swap.c.cost} credits, ${esc(swap.c.series)}), seated as ${esc(seat(swap.team, swap.c))}. With that one change, and the seats re-chosen around it, the team clears ${swap.reached} rungs instead of ${ex.rb}.</p>
 <p>The lesson is not that ${esc(swap.c.name)} is the answer. It is that the result screen tells you which rung beat you and by how much, and one well-chosen fighter is often the difference. The <a href="/guides/ladder">ladder guide</a> shows what each rival squad is weak to, which is the quickest way to find that fighter.</p>` : `<h2>Step four: what to change</h2>
 <p>No single swap within the budget takes this team further, which is its own lesson: when a team is short on rating across the board, the fix is the draft, not one seat. The <a href="/guides/budget-strategy">budget guide</a> covers how to spend ${BUDGET} credits so that no seat is weak.</p>`}
 <h2>What to take from it</h2>
 <ul>
 <li><b>Seat first, spend second.</b> Role fit is free points. Check each fighter's signature role before you place them.</li>
-<li><b>Read the counters column.</b> It is the only part of your score that changes from rung to rung, so it is where a stalled team finds its next rung.</li>
+<li><b>Read the counters column.</b> It is the part of your score that changes most from rung to rung (clutch abilities also switch on from rung 6), so it is where a stalled team finds its next rung.</li>
 <li><b>Treat a loss as a measurement.</b> The same team will lose to the same rung by the same margin every time, which means the margin is a target you can plan against.</li>
 </ul>
 <p><a class="cta" href="/">Start a run</a></p>`,
@@ -993,12 +1051,12 @@ ${swap && swap.reached > ex.rb ? `<h2>Step four: one change</h2>
   shell({
     file: "guides/common-mistakes.html", canonical: "/guides/common-mistakes", active: "/guides",
     title: "Six mistakes that end runs early",
-    description: `Why most animeVS runs stop at the same rung, measured across ${SAMPLE} simulated teams: seating, relying on stars, the rung ${wall.rung} wall, weak synergy partners and unused late-ladder abilities.`,
+    description: `Why most animeVS runs stop at the same rung, measured across ${SAMPLE} simulated teams: seating, relying on stars, and the rung ${wall.rung} wall.`,
     body: `${crumbs(["/", "Home"], ["/guides", "Guides"], [null, "Common mistakes"])}
 <h1>Six mistakes that end runs early</h1>
 <p class="lede">Most runs do not end because of a bad draw. They end because of a handful of decisions that feel reasonable and cost more than they look. To put numbers on them, ${SAMPLE} random teams that fit the ${BUDGET}-credit budget were run up the ladder under the game's real rules. The figures below all come from that test.</p>
 <h2>1. Seating fighters in the order they arrive</h2>
-<p>Filling Captain first and Healer last, with whoever turns up, is the most expensive habit in the game. Across the test teams it gave away ${fmt1(per(stats.lost))} points of role fit on average compared with seating the same seven fighters in their best roles. In ladder terms the careless seating reached rung ${fmt1(per(stats.reachNaive))} on average and the careful seating reached rung ${fmt1(per(stats.reachBest))}. That is about ${fmt1(per(stats.reachBest) - per(stats.reachNaive))} rungs for free.</p>
+<p>Filling Captain first and Healer last, with whoever turns up, is the most expensive habit in the game. Across the test teams it gave away ${fmt1(per(stats.lost))} points of role fit on average compared with seating the same seven fighters in their best roles. In ladder terms the careless seating cleared ${fmt1(per(stats.reachNaive))} rungs on average and the careful seating cleared ${fmt1(per(stats.reachBest))}. That is about ${fmt1(per(stats.reachBest) - per(stats.reachNaive))} rungs for free.</p>
 <p><b>Instead:</b> look at the signature role under each fighter before you place them, and keep that seat open if you can.</p>
 <h2>2. Reading the rating and stopping there</h2>
 <p>A fighter's rating is what they are worth before they sit down. Between their best role and their worst, the average fighter moves by ${fmt1(avg(swings))} points. For comparison, the average SS-tier fighter is only ${fmt1(tierGap)} points ahead of the average S-tier fighter. A well-seated S-tier fighter regularly outscores a badly seated SS-tier one, and costs less.</p>
@@ -1010,7 +1068,7 @@ ${table(["SS-tier picks", "Best total rating possible", "Compared with the best"
 <p>The striking thing is how flat it is. With anywhere from ${starFlat[0].k} to ${starFlat[starFlat.length - 1].k} SS-tier picks, the best possible total stays within ${starBest.total - Math.min(...starFlat.map((x) => x.total))} points. Cost tracks rating closely, so whatever extra rating a star brings is paid back by a cheaper fighter in another seat. Stars do not buy a higher total. ${starCliff ? `And there is a limit: at ${starCliff.k} the total falls by ${starBest.total - starCliff.total} points, because the remaining seats have to be filled from the very bottom of the roster.` : ""}</p>
 <p><b>Instead:</b> spend on fit, not on tier. Since the raw total hardly changes, the points that separate teams are the role fit, counters and pairs from the other mistakes on this page. The <a href="/guides/budget-strategy">budget guide</a> lists the best value at each price.</p>
 <h2>4. Not planning for rung ${wall.rung}</h2>
-<p>In the test, ${modeShare}% of well-seated teams finished on rung ${modeRung}, which means rung ${wall.rung}, ${rungName(wall)}, is where they fell. Two things happen there at once. The rival's average score steps up to ${per(stats.theirs[wallIdx]).toFixed(0)}, from ${per(stats.theirs[Math.max(wallIdx - 1, 0)]).toFixed(0)} on the rung before. And the average team's counter income drops to ${fmt1(counterAvg[wallIdx])} points, when it was ${fmt1(counterAvg[Math.max(wallIdx - 1, 0)])} on the rung before and ${fmt1(counterAvg[easiestCounters])} against rung ${LADDER[easiestCounters].rung}.</p>
+<p>In the test, ${modeShare}% of well-seated teams cleared exactly ${modeRung} rungs, which means rung ${wall.rung}, ${rungName(wall)}, is where they fell. Two things happen there at once. The rival's average score steps up to ${per(stats.theirs[wallIdx]).toFixed(0)}, from ${per(stats.theirs[Math.max(wallIdx - 1, 0)]).toFixed(0)} on the rung before. And the average team's counter income drops to ${fmt1(counterAvg[wallIdx])} points, when it was ${fmt1(counterAvg[Math.max(wallIdx - 1, 0)])} on the rung before and ${fmt1(counterAvg[easiestCounters])} against rung ${LADDER[easiestCounters].rung}.</p>
 ${table(["Rung", "Rival squad", "Average team's score", "Of which counters", "Rival's score"], LADDER.map((r, k) => [String(r.rung), rungName(r), per(stats.mine[k]).toFixed(0), fmt1(counterAvg[k]), per(stats.theirs[k]).toFixed(0)]), ["n", "", "n", "n", "n"])}
 <p>An average team is comfortably ahead on the early rungs and behind from rung ${wall.rung} on. The teams that get through are the ones carrying counters that still pay against that particular squad.</p>
 <p><b>Instead:</b> read the rung ${wall.rung} entry in the <a href="/guides/ladder">ladder guide</a> before you draft, and keep a seat for a fighter whose tags pay there.</p>
@@ -1051,7 +1109,7 @@ ${table(["Rung", "Rival squad", "Average team's score", "Of which counters", "Ri
   shell({
     file: "guides/daily-strategy.html", canonical: "/guides/daily-strategy", active: "/guides",
     title: "Daily puzzle strategy and the best opening guesses",
-    description: `How to solve the animeVS Daily puzzle in fewer guesses: what each of the ${FACTS.COLUMNS.length} clues is worth, the opening guesses that narrow the field most, and the ones that waste a turn.`,
+    description: `How to solve the animeVS Daily puzzle in fewer guesses: what each clue is worth, the best opening guesses, and the ones that waste a turn.`,
     body: `${crumbs(["/", "Home"], ["/guides", "Guides"], [null, "Daily strategy"])}
 <h1>Daily puzzle strategy and the best opening guesses</h1>
 <p class="lede">The Daily puzzle hides one of the game's ${CHARACTERS.length} fighters and gives you ${FACTS.GUESSES} guesses to find them. Every guess is scored on ${FACTS.COLUMNS.length} clues. This page works out what each clue is worth and which first guess leaves you with the least work, by testing every fighter as an opener against every possible answer.</p>
@@ -1091,7 +1149,7 @@ ${table(["Opening guess", "Anime", "Fighters still possible, on average"], worst
   shell({
     file: "guides/design-notes.html", canonical: "/guides/design-notes", active: "/guides",
     title: "Design notes: why the game works the way it does",
-    description: "The reasoning behind animeVS's rules: why battles have no dice, why bonuses are flat, why ladder squads get no synergy, how the budget and auction avoid dead ends, and what was tried and taken out.",
+    description: "The reasoning behind animeVS's rules: why battles have no dice, why bonuses are flat, why ladder squads get no synergy, and what was tried and removed.",
     body: `${crumbs(["/", "Home"], ["/guides", "Guides"], [null, "Design notes"])}
 <h1>Design notes: why the game works the way it does</h1>
 <p class="lede">Every rule in animeVS is there for a reason, and most of the reasons are about keeping the game readable: you should be able to look at a result and say why it happened. These notes are drawn from the comments and change log in the game's own source, where the reasons are written down next to the rules.</p>
@@ -1104,14 +1162,14 @@ ${table(["Opening guess", "Anime", "Fighters still possible, on average"], worst
 <h2>Why ladder squads earn no synergy</h2>
 <p>On the ladder, synergy is the player's bonus only. The rival squads are well-known teams from their series, so they are full of famous pairs. If they collected synergy too, the squads with the most pairs would gain the most, and those are the late ones, which are already the hardest. Meanwhile several early and middle rungs would gain nothing at all. In Versus both sides are players who drafted for it, so both sides get it.</p>
 <h2>Rivals get fair seats</h2>
-<p>Rival squads are placed in the roles that suit them best, using the same role-fit rules you play under, so they earn their role bonuses fairly too.</p>
+<p>Rival squads are placed in the roles that suit them best, using the same role-fit numbers you play under, so they earn their role bonuses too. There is one difference: each rival fighter takes their own best role even when two want the same one, where a player must fill seven different seats.</p>
 ${adUnit()}
 <h2>A signature role is always a perfect fit</h2>
-<p>This one was a correction. Role fit is counted from tags, and for a time a fighter's signature role only added its +10 on top of whatever the tags said. The result was that 56 of the then 156 fighters were merely a good fit, or no fit at all, in the one role named as their best. That read as a mistake to anyone looking at it, so the rule changed: a signature role now always counts as a perfect fit, whatever the tags say.</p>
+<p>This one was a correction. Role fit is counted from tags, and for a time a fighter's signature role only added its +10 on top of whatever the tags said. The result was that 56 of the 156 fighters at the time were merely a good fit, or no fit at all, in the one role named as their best. That read as a mistake to anyone looking at it, so the rule changed: a signature role now always counts as a perfect fit, whatever the tags say.</p>
 <h2>A budget that cannot strand you</h2>
 <p>Draft gives you ${BUDGET} credits for ${PICKS} picks. Two rules stop a run from reaching a dead end. First, the game always holds back enough credits to fill your remaining seats with the cheapest fighters, and will not let you spend into that reserve. Second, every set of five options is guaranteed to contain at least one fighter you can afford. Without those, a player could make one greedy pick and discover three spins later that the run could not be finished.</p>
 <h2>An auction that always ends fairly</h2>
-<p>The live Auction applies the same thinking to two players. Each player must keep $1 back for every seat still empty, so nobody can be bid out of a full team. If a rival cannot afford to raise, the lot sells immediately. And if ${AUCTION_MAX_DRY} lots in a row go unsold, the remaining seats are filled from the cheapest unclaimed fighters, alternating between the two players so that neither gets first choice.</p>
+<p>The live Auction applies the same thinking to two players. Each player must keep $1 back for every seat still to fill after the one being bid on, so nobody can be bid out of a full team. If a rival cannot afford to raise, the lot sells immediately. And if ${AUCTION_MAX_DRY} lots in a row go unsold, the remaining seats are filled from the cheapest unclaimed fighters, handed out one at a time, turn about, so neither player takes all the better ones.</p>
 <p>The room itself is built so that two people acting in the same instant cannot corrupt it. Every action is checked against the exact state it was based on, so exactly one of two simultaneous bids lands and the other player sees the new price.</p>
 <h2>A ladder tested against luck</h2>
 <p>The rival squads are scaled from ×${Math.min(...boosts).toFixed(2)} on rung 1 to ×${Math.max(...boosts).toFixed(2)} at the top. Those numbers are held in place by the automated balance tests the game ships with. Well over a thousand random teams are sent up the ladder and fewer than one in twenty may clear it, while a carefully built team must still be able to reach the top. A gentler ladder, with every rung reduced by 7%, was tried briefly and reversed the same day, so the rungs carry their original strengths.</p>
@@ -1132,7 +1190,7 @@ ${adUnit()}
 {
   shell({
     file: "updates.html", canonical: "/updates", active: "",
-    title: "Updates", description: "What's new in animeVS: a dated log of new modes, balance changes, guides and fixes.",
+    title: "animeVS updates and patch notes", description: "What's new in animeVS: a dated log of new modes, balance changes, guides and fixes.",
     body: `${crumbs(["/", "Home"], [null, "Updates"])}
 <h1>Updates</h1>
 <p class="lede">animeVS is built and maintained by one developer and changes often. This page lists what changed and when, newest first.</p>
@@ -1165,8 +1223,9 @@ ${GUIDES.map(([h, l]) => `<li><a href="${h}">${esc(l)}</a></li>`).join("\n")}
 // ════════════════════════════════════════════════════════════════════════════
 // sitemap + robots
 // ════════════════════════════════════════════════════════════════════════════
+if (headProblems.length) { console.error("build-content: fix these before the pages can be built:\n  " + headProblems.join("\n  ")); process.exit(1); }
 const urls = ["/", ...written.map((w) => w.canonical)];
-fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE.url}${u === "/" ? "" : u}</loc></url>`).join("\n")}\n</urlset>\n`);
+fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => { const w = written.find((x) => x.canonical === u); const mod = u === "/" ? isoDate(SITE.updated) : w && w.lastmod; return `  <url><loc>${SITE.url}${u}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ""}</url>`; }).join("\n")}\n</urlset>\n`);
 fs.writeFileSync(path.join(OUT, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}/sitemap.xml\n`);
 
 const total = written.reduce((s, w) => s + w.words, 0);
