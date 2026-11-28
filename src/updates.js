@@ -5,6 +5,12 @@
 // Each entry: [date, title, [items]]. Items may contain simple HTML (<a>, <b>);
 // the home screen strips the tags and shows plain text.
 export const UPDATES = [
+  ["28 November 2026", "Sharper tags, team combos and new abilities", [
+    "Every fighter now carries only the few tags that define them, so where you seat them and who you pair them with matters more.",
+    "New team combos: stack fighters who share a tag, such as four element fighters for Elemental Storm, and your team earns a named bonus. There are 15 to find.",
+    "Six new kinds of ability. Some reward crewmates from the same series, some reward going it alone, some hunt a tag on the rival squad, and some double up toward a combo.",
+    "The build board now shows what each open seat would add before you commit, marks the best seat, and lights up abilities and combos as they switch on.",
+  ]],
   ["28 November 2026", "A full review: fixes, clearer numbers and corrected guides", [
     "The numbers next to each fighter now include their ability bonuses, and the results screen lists the rest, so everything on screen adds up to your team's score.",
     "Fixed a Draft bug where tapping an old option during a reroll could hand you a duplicate fighter or a dead end.",

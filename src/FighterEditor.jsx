@@ -27,13 +27,18 @@ const UNIVERSES = [...new Set(LADDER.map((r) => r.universe))];
 const ABILITY_FIELDS = {
   role_synergy: ["x", "role"], counter_immune: [], tag_projection: ["tag"], rival_bonus: ["x", "universe"],
   adaptable: [], clutch: ["x"], aura_buff: ["x"], overwhelm: ["x"],
+  underdog: ["x"], series_bond: ["x"], lone_wolf: ["x"], specialist: ["x", "tag", "own"], hunter: ["x", "tag"], catalyst: ["tag", "own"],
 };
 const ABILITY_LABEL = {
   role_synergy: "Role synergy: extra rating in one role", counter_immune: "Counter immune: blocks the strongest enemy counter",
   tag_projection: "Tag projection: counts as a tag for counters", rival_bonus: "Rival bonus: team bonus against one ladder squad",
   adaptable: "Adaptable: at least a Good Fit anywhere", clutch: "Clutch: extra rating on rungs 6 to 10",
   aura_buff: "Aura buff: lifts the roles next to them", overwhelm: "Overwhelm: bonus if the team's highest-rated",
+  underdog: "Underdog: bonus if the team's lowest-rated", series_bond: "Series bond: bonus per teammate from their series (up to 2)",
+  lone_wolf: "Lone wolf: bonus if nobody else is from their series", specialist: "Specialist: bonus if the team's only fighter with a tag",
+  hunter: "Hunter: bonus against teams with 2+ of a tag", catalyst: "Catalyst: counts twice toward a tag's combo",
 };
+const TAG_FIELD_LABEL = { tag_projection: "Counts as", specialist: "Only fighter with", hunter: "Hunts", catalyst: "Doubles for" };
 
 // ── the file format: one fighter per line, so a change shows up as one changed line ──
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -58,7 +63,8 @@ export function fighterProblems(f) {
     const need = ABILITY_FIELDS[ab.type];
     if (need.includes("x") && (!Number.isInteger(ab.x) || ab.x < 1 || ab.x > 40)) out.push("The ability's bonus must be a whole number from 1 to 40.");
     if (need.includes("role") && !ROLES.some((r) => r.id === ab.role)) out.push("Pick the role this ability applies to.");
-    if (need.includes("tag") && !ALL_TAGS.includes(ab.tag)) out.push("Pick the tag this ability projects.");
+    if (need.includes("tag") && !ALL_TAGS.includes(ab.tag)) out.push("Pick the tag this ability uses.");
+    if (need.includes("own") && !f.tags.includes(ab.tag)) out.push(`This ability names "${ab.tag}", so the fighter needs that tag too.`);
     if (need.includes("universe") && !UNIVERSES.includes(ab.universe)) out.push("Pick the ladder squad this ability targets.");
   }
   return out;
@@ -181,7 +187,7 @@ function EditSheet({ fighter, original, onChange, onClose, onReset }) {
     const need = ABILITY_FIELDS[type];
     if (need.includes("x")) next.x = Number.isInteger(ab.x) ? ab.x : 4;
     if (need.includes("role")) next.role = ab.role || f.role;
-    if (need.includes("tag")) next.tag = ab.tag || ALL_TAGS[0];
+    if (need.includes("tag")) next.tag = need.includes("own") ? (f.tags.includes(ab.tag) ? ab.tag : f.tags[0]) : (ab.tag || ALL_TAGS[0]);
     if (need.includes("universe")) next.universe = ab.universe || UNIVERSES[0];
     if (type === "adaptable" && Number.isInteger(ab.x)) next.x = ab.x;
     set({ ability: next });
@@ -232,7 +238,7 @@ function EditSheet({ fighter, original, onChange, onClose, onReset }) {
         <div style={{ display: "grid", gridTemplateColumns: need.length > 1 ? "1fr 1fr" : "1fr", gap: 12 }}>
           {need.includes("x") && <div><div style={label}>Bonus</div><Stepper testid="ability-x" label="Ability bonus" value={ab.x} min={1} max={40} onChange={(v) => setAbility({ x: v })} /></div>}
           {need.includes("role") && <div><div style={label}>In role</div><select aria-label="Role the ability applies in" value={ab.role} onChange={(e) => setAbility({ role: e.target.value })} style={input}>{ROLES.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select></div>}
-          {need.includes("tag") && <div><div style={label}>Counts as</div><select aria-label="Tag the ability counts as" value={ab.tag} onChange={(e) => setAbility({ tag: e.target.value })} style={input}>{ALL_TAGS.map((t) => <option key={t} value={t}>{t}</option>)}</select></div>}
+          {need.includes("tag") && <div><div style={label}>{TAG_FIELD_LABEL[ab.type] || "Tag"}</div><select aria-label="Tag the ability counts as" value={ab.tag} onChange={(e) => setAbility({ tag: e.target.value })} style={input}>{(need.includes("own") ? f.tags : ALL_TAGS).map((t) => <option key={t} value={t}>{t}</option>)}</select></div>}
           {need.includes("universe") && <div><div style={label}>Against</div><select aria-label="Ladder squad the ability targets" value={ab.universe} onChange={(e) => setAbility({ universe: e.target.value })} style={input}>{UNIVERSES.map((u) => <option key={u} value={u}>{u}</option>)}</select></div>}
         </div>
         <div style={{ marginTop: 8, fontSize: 13, color: "#c4b5fd" }}>Reads in game as: {abilityText(ab) || "—"}</div>

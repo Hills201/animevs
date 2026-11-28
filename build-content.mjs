@@ -42,14 +42,14 @@ export { CHARACTERS, LADDER, ROLES, COUNTERS, COUNTER_TIERS, DUOS, DUO_BONUS, TI
   BUDGET, PICKS, AUCTION_BUDGET, byId, roleFit, fittedRating, counterReward, abilityText,
   resolveRung, activeDuos, mulberry32, AUCTION_MIN_BID, AUCTION_OPEN_MS, AUCTION_RESET_MS, AUCTION_MAX_DRY,
   auctionNew, auctionJoin, auctionStart, auctionOpen, auctionBid, auctionFold, auctionExpire, auctionNext,
-  auctionMaxBid, auctionOrder, resolvePvP };`);
+  auctionMaxBid, auctionOrder, resolvePvP, COMBOS, COMBO_BASE, COMBO_STEP, COMBO_MAX };`);
 const G = await import(pathToFileURL(tmp).href);
 fs.unlinkSync(tmp);
 const { CHARACTERS, LADDER, ROLES, COUNTERS, COUNTER_TIERS, DUOS, DUO_BONUS, TIER_TAG_CAP,
         BUDGET, PICKS, AUCTION_BUDGET, byId, roleFit, fittedRating, counterReward, abilityText,
         resolveRung, activeDuos, mulberry32, AUCTION_MIN_BID, AUCTION_OPEN_MS, AUCTION_RESET_MS, AUCTION_MAX_DRY,
         auctionNew, auctionJoin, auctionStart, auctionOpen, auctionBid, auctionFold, auctionExpire, auctionNext,
-        auctionMaxBid, auctionOrder, resolvePvP } = G;
+        auctionMaxBid, auctionOrder, resolvePvP, COMBOS, COMBO_BASE, COMBO_STEP, COMBO_MAX } = G;
 
 // ── helpers ────────────────────────────────────────────────────────────────
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -314,6 +314,12 @@ const abilityKinds = [
   ["Role synergy", "A bonus to the fighter's own rating when placed in one specific role named on their ability, for example +5 as Tank."],
   ["Clutch", "A bonus that only applies on rungs 6 to 10 of the solo ladder. It does nothing in Versus, which has no rung number."],
   ["Overwhelm", "A bonus that applies only if this fighter has the highest base rating on your team."],
+  ["Underdog", "The reverse: a bonus that applies only if this fighter has the lowest base rating on your team. It makes a cheap fighter worth more than their rating says."],
+  ["Series bond", "A bonus for each teammate from the same anime, counting up to two of them. On the solo ladder it is yours alone, like duo synergy."],
+  ["Lone wolf", "A bonus that applies only if nobody else on your team is from this fighter's anime."],
+  ["Specialist", "A bonus that applies only if this is the one fighter on your team with a named tag. A second fighter with that tag switches it off."],
+  ["Hunter", "A bonus against any opponent team that has two or more fighters with a named tag, for example +8 against teams with 2+ giant."],
+  ["Catalyst", "Counts twice toward one team combo (see below), so the combo needs one fighter fewer."],
   ["Adaptable", "Guarantees at least a Good fit bonus (+5) even when none of the fighter's tags match the role."],
   ["Aura buff", "Gives a bonus to the fighters in the roles on either side of this one. Roles are ordered Captain, Vice-Captain, Tank, Damage, Support, Support II, Healer, so seating matters."],
   ["Tag projection", "Counts as an extra copy of a tag, for counter calculations only. It never changes the fighter's real tags or role fit."],
@@ -348,10 +354,14 @@ ${table(["Ability type", "What it does"], abilityKinds.map(([a, d]) => [`<b>${a}
 <h2>6. Duo synergy</h2>
 <p>Some fighters have history: parent and child, master and student, sworn rivals, lifelong partners. If both halves of a pairing are on your team, you earn a flat <b>+${DUO_BONUS}</b>, regardless of which roles they hold. The game has ${DUOS.length} pairings across ${new Set(DUOS.map((d) => byId(d[0])?.series)).size} series. Groups of three, like the Shiganshina Trio, count as three pairs and stack to +${DUO_BONUS * 3}.</p>
 <p>On the solo ladder, synergy is yours alone, because the ladder teams are canon squads packed with duos and would otherwise run away with it. In Versus, both players get it.</p>
-<h2>7. The ladder boost</h2>
+<h2>7. Team combos</h2>
+<p>Stack enough fighters who share a tag and the whole team earns a named bonus. A combo pays <b>+${COMBO_BASE}</b> when you reach the number it needs, <b>+${COMBO_STEP}</b> more for each fighter beyond that, up to <b>+${COMBO_MAX}</b>. Common tags need more fighters; rare ones need only two. A fighter with a Catalyst ability counts twice toward their combo.</p>
+${table(["Combo", "Tag", "Fighters needed", "Fighters with the tag"], COMBOS.map((k) => [`<b>${esc(k.name)}</b>`, tagChip(k.tag), String(k.need), String(CHARACTERS.filter((c) => c.tags.includes(k.tag)).length)]), ["", "", "n", "n"])}
+<p>Several combos can pay at once, and a fighter counts toward every combo their tags belong to. While you build, the board shows which combos are on and which are one fighter short. Like duo synergy, combos are yours alone on the solo ladder; in Versus both teams earn them.</p>
+<h2>8. The ladder boost</h2>
 <p>On the solo ladder, each opponent team's base score is multiplied by a boost that rises from <b>${Math.min(...LADDER.map((l) => l.boost))}</b> on rung 1 to <b>${Math.max(...LADDER.map((l) => l.boost))}</b> on rungs 9 and 10. This is what makes later rungs harder. Your team is never multiplied.</p>
-<h2>8. The result</h2>
-<p>Your total is the sum of every fighter's rating, fit and ability bonuses, plus any counter and synergy bonus. The higher total wins. In Versus both teams are scored the same way against each other with no boost.</p>
+<h2>9. The result</h2>
+<p>Your total is the sum of every fighter's rating, fit and ability bonuses, plus any counter, synergy and combo bonus. The higher total wins. In Versus both teams are scored the same way against each other with no boost.</p>
 <p>Next: <a href="/guides/counters">the tag counter web</a> or the <a href="/guides/ladder">ladder guide</a>.</p>
 ${adUnit()}`,
 });

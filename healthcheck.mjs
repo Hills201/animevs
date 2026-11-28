@@ -45,7 +45,7 @@ export { CHARACTERS, LADDER, ROLES, COUNTERS, BUDGET, PICKS, DUOS, DUO_BONUS, CO
   resolvePvP, activeDuos, encodeTeam, decodeTeam, encodeResult, decodeResult,
   AUCTION_BUDGET, AUCTION_MAX_DRY, auctionOrder, auctionNew, auctionJoin, auctionStart,
   auctionOpen, auctionBid, auctionFold, auctionExpire, auctionNext, auctionLock,
-  auctionMaxBid, auctionTeamValid, auctionClockMs, auctionKey };
+  auctionMaxBid, auctionTeamValid, auctionClockMs, auctionKey, COMBOS };
 `);
 const G = await import(pathToFileURL(tmp).href);
 fs.unlinkSync(tmp);
@@ -63,12 +63,13 @@ const { CHARACTERS, LADDER, ROLES, COUNTERS, BUDGET, PICKS, DUOS, DUO_BONUS, COD
         encodeTeam, decodeTeam, encodeResult, decodeResult, resolvePvP,
         AUCTION_BUDGET, auctionOrder, auctionNew, auctionJoin, auctionStart, auctionOpen,
         auctionBid, auctionFold, auctionExpire, auctionNext, auctionLock, auctionMaxBid,
-        auctionTeamValid, auctionClockMs, auctionKey } = G;
+        auctionTeamValid, auctionClockMs, auctionKey, squadScore, COMBOS } = G;
 
 const roleIds = ROLES.map((r) => r.id);
 const MINCOST = Math.min(...CHARACTERS.map((c) => c.cost));
 const ABILITY_TYPES = ["role_synergy","counter_immune","tag_projection","rival_bonus",
-                       "adaptable","clutch","aura_buff","overwhelm"];
+                       "adaptable","clutch","aura_buff","overwhelm",
+                       "underdog","series_bond","lone_wolf","specialist","hunter","catalyst"];
 const problems = [];
 const fail = (m) => problems.push(m);
 
@@ -86,11 +87,14 @@ for (const c of CHARACTERS) {
   const ab = c.ability;
   if (!ab) fail(`${c.id} has no ability`);
   else {
-    const needs = { role_synergy: ["x", "role"], tag_projection: ["tag"], rival_bonus: ["x", "universe"], clutch: ["x"], aura_buff: ["x"], overwhelm: ["x"] }[ab.type] || [];
+    const needs = { role_synergy: ["x", "role"], tag_projection: ["tag"], rival_bonus: ["x", "universe"], clutch: ["x"], aura_buff: ["x"], overwhelm: ["x"],
+                    underdog: ["x"], series_bond: ["x"], lone_wolf: ["x"], specialist: ["x", "tag", "own"], hunter: ["x", "tag"], catalyst: ["tag", "own"] }[ab.type] || [];
     if (!String(ab.name || "").trim()) fail(`${c.id}: ability has no name`);
     if (needs.includes("x") && !(Number.isFinite(ab.x) && ab.x > 0)) fail(`${c.id}: ${ab.type} ability needs a bonus (x)`);
     if (needs.includes("role") && !roleIds.includes(ab.role)) fail(`${c.id}: role_synergy ability needs a valid role`);
-    if (needs.includes("tag") && !c.tags.concat(COUNTERS.flatMap((k) => [k.win, k.lose])).includes(ab.tag)) fail(`${c.id}: tag_projection ability needs a real tag`);
+    if (needs.includes("tag") && !c.tags.concat(COUNTERS.flatMap((k) => [k.win, k.lose])).includes(ab.tag)) fail(`${c.id}: ${ab.type} ability needs a real tag`);
+    // "your only X fighter" and "counts twice toward the X combo" make no sense without the tag
+    if (needs.includes("own") && !c.tags.includes(ab.tag)) fail(`${c.id}: ${ab.type} ability names "${ab.tag}", a tag this fighter does not have`);
     if (needs.includes("universe") && !LADDER.some((r) => r.universe === ab.universe)) fail(`${c.id}: rival_bonus targets "${ab.universe}", which is not a ladder squad, so it can never fire`);
   }
 }
@@ -251,6 +255,49 @@ function climb(start) {
     }
   }
   return { team: cur, cleared: rungsCleared(cur), spent: cost(cur) };
+}
+
+// ── 4b. team abilities and combos ─────────────────────────────────────────
+// Each new ability kind must switch on under its condition and stay off otherwise,
+// and ladder squads must earn no combo or series bond (they are one series by design).
+{
+  const seat = (list) => list.map((c, i) => ({ character: c, roleId: roleIds[i] }));
+  const mk = (over) => ({ id: "t-" + Math.random(), name: "T", series: "S" + Math.random(), tier: "B", cost: 3, rating: 70, tags: ["melee"], role: "damage", ability: { name: "x", type: "clutch", x: 1 }, ...over });
+  const total = (list, opp = []) => squadScore(seat(list), opp, 1, {}).total;
+  const filler = () => mk({});
+  const withAb = (ab, over = {}) => mk({ ability: { name: "A", ...ab }, ...over });
+  const delta = (subject, mates, opp = []) => total([subject, ...mates], opp) - total([{ ...subject, ability: { name: "x", type: "clutch", x: 1 } }, ...mates], opp);
+  const expect = (what, got, want) => { if (got !== want) fail(`ability check "${what}": expected ${want}, got ${got}`); };
+  const bond = withAb({ type: "series_bond", x: 3 }, { series: "Crew" });
+  expect("series bond, no crewmate", delta(bond, [filler(), filler()]), 0);
+  expect("series bond, one crewmate", delta(bond, [mk({ series: "Crew" }), filler()]), 3);
+  expect("series bond, three crewmates caps at two", delta(bond, [mk({ series: "Crew" }), mk({ series: "Crew" }), mk({ series: "Crew" })]), 6);
+  const wolf = withAb({ type: "lone_wolf", x: 5 }, { series: "Crew" });
+  expect("lone wolf alone", delta(wolf, [filler(), filler()]), 5);
+  expect("lone wolf with a crewmate", delta(wolf, [mk({ series: "Crew" })]), 0);
+  const spec = withAb({ type: "specialist", x: 6, tag: "barrier" }, { tags: ["barrier"] });
+  expect("specialist, only one", delta(spec, [filler(), filler()]), 6);
+  expect("specialist, a second barrier fighter", delta(spec, [mk({ tags: ["barrier"] })]), 0);
+  const hunt = withAb({ type: "hunter", x: 8, tag: "giant" });
+  expect("hunter, no giants", delta(hunt, [filler()], [mk({ tags: ["giant"] }), filler()]), 0);
+  expect("hunter, two giants", delta(hunt, [filler()], [mk({ tags: ["giant"] }), mk({ tags: ["giant"] })]), 8);
+  const dog = withAb({ type: "underdog", x: 6 }, { rating: 60 });
+  expect("underdog, lowest rated", delta(dog, [filler(), filler()]), 6);
+  expect("underdog, not the lowest", delta(dog, [mk({ rating: 50 })]), 0);
+  const heal = () => mk({ tags: ["heal"] });
+  expect("combo needs its number", squadScore(seat([heal(), filler()]), [], 1, {}).comboBonus, 0);
+  expect("combo pays at its number", squadScore(seat([heal(), heal()]), [], 1, {}).comboBonus, 10);
+  expect("combo grows per extra fighter", squadScore(seat([heal(), heal(), heal()]), [], 1, {}).comboBonus, 14);
+  expect("combo is capped", squadScore(seat([heal(), heal(), heal(), heal(), heal(), heal()]), [], 1, {}).comboBonus, 18);
+  const cat = withAb({ type: "catalyst", tag: "summon" }, { tags: ["summon"] });
+  expect("catalyst counts twice", squadScore(seat([cat, mk({ tags: ["summon"] })]), [], 1, {}).comboBonus, 10);
+  expect("no catalyst, same two fighters", squadScore(seat([mk({ tags: ["summon"] }), mk({ tags: ["summon"] })]), [], 1, {}).comboBonus, 0);
+  for (const rung of LADDER) {
+    const r = resolveRung(randomLegalTeam(), rung);
+    if (r.them.comboBonus !== 0) fail(`rung ${rung.rung} opponent earned a combo bonus +${r.them.comboBonus}`);
+  }
+  if (new Set(COMBOS.map((k) => k.tag)).size !== COMBOS.length) fail("two combos share a tag");
+  for (const k of COMBOS) if (CHARACTERS.filter((c) => c.tags.includes(k.tag)).length < k.need + 2) fail(`combo ${k.name} needs ${k.need} ${k.tag} fighters but too few exist`);
 }
 
 // ── 5. ceiling ────────────────────────────────────────────────────────────

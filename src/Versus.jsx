@@ -1117,6 +1117,9 @@ function TeamColumn({ label, team, score, side, win }) {
       {score.duoDetails && score.duoDetails.length > 0 && (
         <div className="c" style={{ fontSize:10, color:"#fbbf24", marginTop:4, lineHeight:1.3 }}>+{score.duoBonus} {score.duoDetails.map((d) => `${d.label} (+${d.bonus})`).join(", ")}</div>
       )}
+      {score.comboDetails && score.comboDetails.length > 0 && (
+        <div className="c" style={{ fontSize:10, color:"#fbbf24", marginTop:4, lineHeight:1.3 }}>+{score.comboBonus} {score.comboDetails.map((k) => `${k.name} combo (+${k.bonus})`).join(", ")}</div>
+      )}
     </div>
   );
 }
