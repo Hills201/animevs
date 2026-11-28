@@ -127,6 +127,18 @@ The editor changes existing fighters only. A new fighter also needs:
 
 The health check fails if any of these is missing.
 
+## What the build checks
+
+`npm run build` runs, in order:
+
+1. `healthcheck.mjs`: roster integrity (including every ability's required fields), share-link codec order, ladder difficulty, the Draft budget, the Daily puzzle and simulated auctions.
+2. `build-content.mjs`: generates the guide pages. It stops if any page's text would contain "undefined", "NaN" or an unrendered template, or if a title or description would be truncated by search engines.
+3. `vite build`.
+
+If any step fails, Vercel does not deploy and the live site keeps the previous version.
+
+Fonts are served from `public/fonts` (Anton and Barlow, both under the SIL Open Font License), not from Google Fonts.
+
 ## Notes
 
 - Both players in a Blind Draft need the same roster version for team codes to resolve identically. Auction rooms are always consistent because both clients derive the lot order from the same seed in the room.

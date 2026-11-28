@@ -87,9 +87,14 @@ function roleFit(character, roleId) {
 function fittedRating(character, roleId) {
   return Math.round(character.rating + roleFit(character, roleId).bonus);
 }
-function displayedRating(member, ctx = {}) {
-  return fittedRatingWithAbility(member, ctx);
+// What a fighter is worth in a seat, as shown next to them: rating, role fit and the
+// ability bonuses that depend only on the seat (role synergy, adaptable). Bonuses that
+// depend on the rest of the team or the rung (aura, clutch, top-rated) are shown as a
+// separate "abilities" line, so the numbers on screen add up to the team's score.
+function seatRating(character, roleId) {
+  return fittedRatingWithAbility({ character, roleId }, {});
 }
+const teamSeatTotal = (team) => team.filter(Boolean).reduce((sum, m) => sum + seatRating(m.character, m.roleId), 0);
 
 const BUDGET = 50;
 const PICKS = 7;
@@ -450,7 +455,8 @@ function resolveRung(myTeam, rung) {
   // first relationship in the hard-coded counter list.
   if (me.hasImmunity) them = applyStrongestCounterImmunity(them);
   if (them.hasImmunity) me = applyStrongestCounterImmunity(me);
-  return { me, them, cleared: me.total >= them.total };
+  // Compared as displayed (whole numbers), so a rung is never lost at "770 to 770".
+  return { me, them, cleared: Math.round(me.total) >= Math.round(them.total) };
 }
 
 // ─── PVP: team vs team, no boost. Higher total wins. ────────────────────────
@@ -462,7 +468,8 @@ function resolvePvP(teamA, teamB) {
   // mutual counter immunity: each side cancels the opponent's strongest edge.
   if (a.hasImmunity) b = applyStrongestCounterImmunity(b);
   if (b.hasImmunity) a = applyStrongestCounterImmunity(a);
-  const winner = a.total === b.total ? "tie" : a.total > b.total ? "a" : "b";
+  const ta = Math.round(a.total), tb = Math.round(b.total);   // compared as displayed
+  const winner = ta === tb ? "tie" : ta > tb ? "a" : "b";
   return { a, b, winner };
 }
 
@@ -808,6 +815,9 @@ function auctionLock(s, who, code) {
 
 const INK = "#0b0c10";
 const RED = "#ff2d35";
+// The brand red is too light for white text at button sizes (3.7:1). Filled buttons use
+// this slightly deeper red (4.9:1); RED itself stays for accents and text on dark.
+const RED_FILL = "#dc1f29";
 const TIER_COLOR = { SS:"#ff4d6d", S:"#fbbf24", A:"#f0abfc", B:"#7dd3fc", C:"#a8a29e" };
 function TierBadge({ tier, small }) {
   const col = TIER_COLOR[tier] || "#a8a29e";
@@ -853,16 +863,20 @@ export default function App() {
       <div style={{ position:"relative", maxWidth:1024, margin:"0 auto", padding:"28px 20px 48px" }}>
         {mode !== null && <div style={{ position:"absolute", inset:0, pointerEvents:"none", background:"radial-gradient(circle at 50% 0%, rgba(255,45,53,0.10), transparent 45%)", WebkitMaskImage:"linear-gradient(to right, transparent, #000 18%, #000 82%, transparent)", maskImage:"linear-gradient(to right, transparent, #000 18%, #000 82%, transparent)" }} />}
         <div style={{ position:"relative" }}>
-          <Header mode={mode} onHome={() => { try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {} setMode(null); }} onFeedback={() => setFeedbackOpen(true)} onGuide={() => setGuideOpen(true)} />
+          <Header mode={mode} onHome={() => { if (mode === "edit" && window.__animevsEditorDirty && !window.confirm("Leave the editor? Your unsaved changes will be lost.")) return; try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {} setMode(null); }} onFeedback={() => setFeedbackOpen(true)} onGuide={() => setGuideOpen(true)} />
+          <main id="main">
           {mode === null && <Home setMode={setMode} />}
           {mode === "draft" && <DraftMode />}
           {mode === "spin" && <SpinMode />}
-          <Suspense fallback={<ModeLoading />}>
-            {mode === "pvp" && <VersusMode />}
-            {mode === "daily" && <DailyGame characters={CHARACTERS} />}
-            {mode === "edit" && <FighterEditor />}
-          </Suspense>
+          <ScreenBoundary resetKey={mode}>
+            <Suspense fallback={<ModeLoading />}>
+              {mode === "pvp" && <VersusMode />}
+              {mode === "daily" && <DailyGame characters={CHARACTERS} />}
+              {mode === "edit" && <FighterEditor />}
+            </Suspense>
+          </ScreenBoundary>
           {mode === "result" && <SharedResultView setMode={setMode} />}
+          </main>
         </div>
       </div>
       {feedbackOpen && <FeedbackModal currentMode={mode} onClose={() => setFeedbackOpen(false)} />}
@@ -872,10 +886,31 @@ export default function App() {
   );
 }
 
+// Screens that load on demand (Versus, Daily, the editor) are fetched by file name,
+// and every deploy renames those files. Someone who opened the site before a deploy
+// and taps Versus afterwards asks for a file that no longer exists. Without this
+// boundary that error unmounted the whole app and left a blank page.
+class ScreenBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(error) { try { console.error("[animeVS] screen failed to load:", error); } catch (e) {} }
+  componentDidUpdate(prev) { if (prev.resetKey !== this.props.resetKey && this.state.failed) this.setState({ failed: false }); }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div role="alert" style={{ maxWidth:480, margin:"60px auto", textAlign:"center" }}>
+        <div className="a" style={{ fontSize:26, color:"#f5f5f4", marginBottom:8 }}>THIS SCREEN DIDN'T LOAD</div>
+        <p className="c" style={{ color:"#a8a29e", marginBottom:20, fontSize:16 }}>The game was probably updated while you had it open. Reloading gets you the new version.</p>
+        <button onClick={() => window.location.reload()} className="a redBtn" style={{ padding:"14px 28px", borderRadius:12, background:RED_FILL, color:"#fff", border:"none", cursor:"pointer", fontSize:20 }}>Reload</button>
+      </div>
+    );
+  }
+}
+
 function ModeLoading() {
   return (
     <div role="status" aria-live="polite" style={{ padding:"64px 0", textAlign:"center" }}>
-      <div className="a" style={{ fontSize:28, color:"#57534e", animation:"reelFlash 1s ease-in-out infinite" }}>LOADING…</div>
+      <div className="a" style={{ fontSize:28, color:"#8c8681", animation:"reelFlash 1s ease-in-out infinite" }}>LOADING…</div>
     </div>
   );
 }
@@ -912,7 +947,8 @@ const HOW_TO_PLAY = {
       { h:"One fighter at a time", b:"A reel spins and a fighter goes up for sale. You and your rival each start with $50 to fill all 7 roles." },
       { h:"Bid against the clock", b:"Raise the price or pass. Every bid resets a short clock, and when it runs out the top bidder pays what they bid and takes the fighter." },
       { h:"Winner takes them off the table", b:"A fighter you win can never be your rival's. Let one go and they may take him for less than you would have paid." },
-      { h:"Place them straight away", b:"Each fighter you win must go into a role before you can bid again, so think about role fit while you bid. $1 is always held back per empty slot, so you can never be stranded short of a full team." },
+      { h:"Place them straight away", b:"Each fighter you win must go into a role before you can bid again, so think about role fit while you bid. $1 is always held back for each slot you still have to fill after this one, so you can never be stranded short of a full team." },
+      { h:"Don't pass on everything", b:`If ${AUCTION_MAX_DRY} fighters in a row go unsold, the auction ends and every empty slot is filled with the cheapest fighters nobody bought.` },
       { h:"Lock in and reveal", b:"Once both squads are full, lock in. The two teams are scored head to head; unspent money is worth nothing." },
     ],
   },
@@ -928,6 +964,20 @@ const HOW_TO_PLAY = {
   },
 };
 
+// Shared behaviour for the pop-up panels: announced as a dialog, closes on Escape, takes
+// focus when it opens and hands it back to whatever opened it when it closes.
+function useDialog(onClose, label) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    const opener = document.activeElement;
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    try { ref.current && ref.current.focus({ preventScroll: true }); } catch (e) {}
+    return () => { window.removeEventListener("keydown", onKey); try { opener && opener.focus && opener.focus({ preventScroll: true }); } catch (e) {} };
+  }, []);
+  return { ref, role: "dialog", "aria-modal": true, "aria-label": label, tabIndex: -1 };
+}
+
 function useSeenModal(key) {
   const [seen, setSeen] = useState(() => {
     try { return localStorage.getItem(key) === "1"; } catch (e) { return false; }
@@ -941,16 +991,17 @@ function useSeenModal(key) {
 
 function HowToPlayModal({ modeId, onClose }) {
   const content = HOW_TO_PLAY[modeId];
+  const dialog = useDialog(onClose, `How to play ${content ? content.title : ""}`);
   if (!content) return null;
   return (
     <div data-lenis-prevent onClick={onClose} style={{ position:"fixed", inset:0, zIndex:100, background:"rgba(0,0,0,0.7)",
       display:"flex", alignItems:"center", justifyContent:"center", backdropFilter:"blur(2px)", padding:20 }}>
-      <div onClick={(e)=>e.stopPropagation()} className="slam"
+      <div {...dialog} onClick={(e)=>e.stopPropagation()} className="slam"
         style={{ width:"100%", maxWidth:480, maxHeight:"85vh", overflowY:"auto", background:"#141519",
           borderRadius:18, border:`1px solid ${content.accent}55`, padding:24 }}>
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:18 }}>
           <div className="a" style={{ fontSize:26, color:"#f5f5f4" }}>HOW TO PLAY <span style={{ color:content.accent }}>{content.title}</span></div>
-          <button onClick={onClose} className="c" style={{ background:"transparent", border:"none", color:"#78716c", fontSize:22, cursor:"pointer", padding:4, lineHeight:1 }}>✕</button>
+          <button onClick={onClose} aria-label="Close" className="c" style={{ background:"transparent", border:"none", color:"#948e89", fontSize:22, cursor:"pointer", padding:4, lineHeight:1 }}>✕</button>
         </div>
         <div style={{ display:"flex", flexDirection:"column", gap:16 }}>
           {content.steps.map((s, i) => (
@@ -964,7 +1015,7 @@ function HowToPlayModal({ modeId, onClose }) {
           ))}
         </div>
         <button onClick={onClose} className="a" style={{ marginTop:22, width:"100%", fontSize:17, padding:"13px", borderRadius:12,
-          background:content.accent, color:"#fff", border:"none", cursor:"pointer" }}>
+          background:content.accent, color:INK, border:"none", cursor:"pointer" }}>
           GOT IT
         </button>
       </div>
@@ -975,7 +1026,7 @@ function HowToPlayModal({ modeId, onClose }) {
 // Small reopenable "?" button — drop into any mode's header area.
 function HowToPlayButton({ onClick }) {
   return (
-    <button onClick={onClick} className="c"
+    <button onClick={onClick} className="c" aria-label="How to play"
       style={{ width:30, height:30, borderRadius:999, border:"1px solid rgba(255,255,255,0.18)", background:"rgba(255,255,255,0.05)",
         color:"#a8a29e", cursor:"pointer", fontWeight:700, fontSize:14, flexShrink:0, display:"flex", alignItems:"center", justifyContent:"center" }}>
       ?
@@ -988,6 +1039,7 @@ function HowToPlayButton({ onClick }) {
 // the counter web, and tier tag caps. Opened via the "📖 Guide" header button.
 function SystemGuideModal({ onClose }) {
   const [tab, setTab] = useState("roles");
+  const dialog = useDialog(onClose, "How scoring works");
   const TABS = [
     { id:"roles",    label:"Role Fit" },
     { id:"signature",label:"Signature" },
@@ -999,12 +1051,12 @@ function SystemGuideModal({ onClose }) {
   return (
     <div data-lenis-prevent onClick={onClose} style={{ position:"fixed", inset:0, zIndex:100, background:"rgba(0,0,0,0.75)",
       display:"flex", alignItems:"center", justifyContent:"center", backdropFilter:"blur(2px)", padding:16 }}>
-      <div onClick={(e)=>e.stopPropagation()} className="slam"
+      <div {...dialog} onClick={(e)=>e.stopPropagation()} className="slam"
         style={{ width:"100%", maxWidth:600, maxHeight:"88vh", overflowY:"auto", background:"#141519",
           borderRadius:18, border:"1px solid rgba(255,255,255,0.12)", padding:"20px 20px 26px" }}>
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:4 }}>
           <div className="a" style={{ fontSize:26, color:"#f5f5f4" }}>HOW SCORING WORKS</div>
-          <button onClick={onClose} className="c" style={{ background:"transparent", border:"none", color:"#78716c", fontSize:22, cursor:"pointer", padding:4, lineHeight:1 }}>✕</button>
+          <button onClick={onClose} aria-label="Close" className="c" style={{ background:"transparent", border:"none", color:"#948e89", fontSize:22, cursor:"pointer", padding:4, lineHeight:1 }}>✕</button>
         </div>
         <p className="c" style={{ fontSize:13, color:"#a8a29e", marginTop:6, marginBottom:16, lineHeight:1.5 }}>
           Every fighter's final score in a battle comes from five layers stacked together. Flip through each tab below.
@@ -1052,7 +1104,7 @@ function GuideRoles() {
           <FitRow tone="good" label="1 matching tag" val="Good fit" pts="+5" />
           <FitRow tone="bad" label="0 matching tags" val="Misfit" pts="+0" />
         </div>
-        <p className="c" style={{ fontSize:12, color:"#78716c", lineHeight:1.5 }}>
+        <p className="c" style={{ fontSize:12, color:"#948e89", lineHeight:1.5 }}>
           It's simple addition — a fighter's final score is always their base rating plus every bonus listed next to them. A misfit never loses points, it just doesn't gain any from role fit.
         </p>
       </GuideSection>
@@ -1108,7 +1160,7 @@ function GuideCounters() {
     <div>
       <GuideSection title="The counter web">
         <p className="c" style={{ fontSize:13, color:"#d6d3d1", lineHeight:1.6, marginBottom:10 }}>
-          Beyond role fit, your whole <b>team</b> can earn bonus points by out-countering the opponent's tags. Each edge starts at a tiered reward, then scales with your tag advantage: the first point of advantage is modest, a second adds <b>+5</b>, and a third or more caps the edge at <b>+20</b>.
+          Beyond role fit, your whole <b>team</b> can earn bonus points by out-countering the opponent's tags. Each edge starts at a tiered reward, then scales with your tag advantage: the first point of advantage is modest and each further point adds <b>+5</b>, up to a cap of <b>+20</b>. Strong and Core edges reach the cap at a third point, Situational edges at a fourth.
         </p>
         <p className="c" style={{ fontSize:13, color:"#a8a29e", lineHeight:1.6, marginBottom:14 }}>
           This is why a lower-rated team can beat a higher-rated one — the right tag mix against a specific opponent matters as much as raw power.
@@ -1172,12 +1224,12 @@ function GuideSynergy() {
         <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
           {series.map((s) => (
             <div key={s}>
-              <div className="c" style={{ fontSize:10, textTransform:"uppercase", letterSpacing:"0.12em", color:"#78716c", marginBottom:5 }}>{s}</div>
+              <div className="c" style={{ fontSize:10, textTransform:"uppercase", letterSpacing:"0.12em", color:"#948e89", marginBottom:5 }}>{s}</div>
               <div style={{ display:"flex", flexDirection:"column", gap:4 }}>
                 {bySeries[s].map((d, i) => (
                   <div key={i} style={{ display:"flex", alignItems:"center", gap:8, padding:"6px 10px", borderRadius:8, background:"rgba(255,255,255,0.03)" }}>
                     <span className="c" style={{ fontSize:13, color:"#f5f5f4", fontWeight:700 }}>
-                      {byId(d.a).name} <span style={{ color:"#57534e" }}>+</span> {byId(d.b).name}
+                      {byId(d.a).name} <span style={{ color:"#8c8681" }}>+</span> {byId(d.b).name}
                     </span>
                     <span className="c" style={{ fontSize:11, color:"#a8a29e" }}>{d.label}</span>
                     <span className="a" style={{ marginLeft:"auto", fontSize:13, color:AMBER }}>+{DUO_BONUS}</span>
@@ -1242,6 +1294,7 @@ function FeedbackModal({ currentMode, onClose }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState("idle"); // idle | sending | sent | error
   const configured = WEB3FORMS_KEY && !WEB3FORMS_KEY.includes("YOUR_");
+  const dialog = useDialog(onClose, "Send feedback");
 
   async function submit() {
     if (!category || !message.trim()) return;
@@ -1270,13 +1323,13 @@ function FeedbackModal({ currentMode, onClose }) {
   return (
     <div data-lenis-prevent onClick={onClose} style={{ position:"fixed", inset:0, zIndex:100, background:"rgba(0,0,0,0.7)",
       display:"flex", alignItems:"flex-end", justifyContent:"center", backdropFilter:"blur(2px)" }}>
-      <div onClick={(e)=>e.stopPropagation()} className="slam"
+      <div {...dialog} onClick={(e)=>e.stopPropagation()} className="slam"
         style={{ width:"100%", maxWidth:520, maxHeight:"85vh", overflowY:"auto", background:"#141519",
           borderRadius:"18px 18px 0 0", border:"1px solid rgba(255,255,255,0.1)", borderBottom:"none",
           padding:"20px 20px 28px" }}>
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:16 }}>
           <div className="a" style={{ fontSize:24, color:"#f5f5f4" }}>FEEDBACK</div>
-          <button onClick={onClose} className="c" style={{ background:"transparent", border:"none", color:"#78716c", fontSize:22, cursor:"pointer", padding:4, lineHeight:1 }}>✕</button>
+          <button onClick={onClose} aria-label="Close" className="c" style={{ background:"transparent", border:"none", color:"#948e89", fontSize:22, cursor:"pointer", padding:4, lineHeight:1 }}>✕</button>
         </div>
 
         {status === "sent" ? (
@@ -1288,7 +1341,7 @@ function FeedbackModal({ currentMode, onClose }) {
           </div>
         ) : (
           <>
-            <div className="c" style={{ fontSize:12, textTransform:"uppercase", letterSpacing:"0.15em", color:"#78716c", fontWeight:700, marginBottom:8 }}>What kind of feedback?</div>
+            <div className="c" style={{ fontSize:12, textTransform:"uppercase", letterSpacing:"0.15em", color:"#948e89", fontWeight:700, marginBottom:8 }}>What kind of feedback?</div>
             <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:16 }}>
               {FEEDBACK_CATEGORIES.map((c) => (
                 <button key={c.id} onClick={() => setCategory(c.id)}
@@ -1301,14 +1354,14 @@ function FeedbackModal({ currentMode, onClose }) {
               ))}
             </div>
 
-            <div className="c" style={{ fontSize:12, textTransform:"uppercase", letterSpacing:"0.15em", color:"#78716c", fontWeight:700, marginBottom:8 }}>Details</div>
-            <textarea value={message} onChange={(e)=>setMessage(e.target.value)} rows={4}
+            <div className="c" style={{ fontSize:12, textTransform:"uppercase", letterSpacing:"0.15em", color:"#948e89", fontWeight:700, marginBottom:8 }}>Details</div>
+            <textarea aria-label="Feedback details" value={message} onChange={(e)=>setMessage(e.target.value)} rows={4}
               placeholder={category==="bug" ? "What happened? What did you expect instead?" : category==="balance" ? "Which character/tag/rung, and what feels off?" : "What's your idea?"}
               className="c" style={{ width:"100%", padding:"10px 12px", borderRadius:10, background:"rgba(255,255,255,0.05)",
                 border:"1px solid rgba(255,255,255,0.14)", color:"#f5f5f4", fontSize:14, outline:"none", resize:"vertical", boxSizing:"border-box" }} />
 
-            <div className="c" style={{ fontSize:12, textTransform:"uppercase", letterSpacing:"0.15em", color:"#78716c", fontWeight:700, margin:"14px 0 8px" }}>Email (optional — if you want a reply)</div>
-            <input value={email} onChange={(e)=>setEmail(e.target.value)} type="email" placeholder="you@example.com"
+            <div className="c" style={{ fontSize:12, textTransform:"uppercase", letterSpacing:"0.15em", color:"#948e89", fontWeight:700, margin:"14px 0 8px" }}>Email (optional — if you want a reply)</div>
+            <input aria-label="Your email, optional" value={email} onChange={(e)=>setEmail(e.target.value)} type="email" placeholder="you@example.com"
               className="c" style={{ width:"100%", padding:"10px 12px", borderRadius:10, background:"rgba(255,255,255,0.05)",
                 border:"1px solid rgba(255,255,255,0.14)", color:"#f5f5f4", fontSize:14, outline:"none", boxSizing:"border-box" }} />
 
@@ -1342,6 +1395,7 @@ function Fonts() {
     @keyframes barGrow{from{width:0%}to{width:var(--w)}}
     @keyframes verdictPop{0%{opacity:0;transform:scale(.4)}70%{transform:scale(1.15)}100%{opacity:1;transform:scale(1)}}
     @keyframes sweep{0%{background-position:-200% 0}100%{background-position:200% 0}}
+    [role="dialog"]:focus{outline:none}
     .tIn{animation:tIn .3s ease both} .slam{animation:slam .45s cubic-bezier(.2,.8,.2,1) both}
     @keyframes spinReelActive{0%,100%{transform:scale(1) rotate(0deg);filter:brightness(1)}50%{transform:scale(1.012) rotate(-.35deg);filter:brightness(1.14)}}
     @keyframes spinLand{0%{transform:scale(.88);opacity:.25;filter:blur(4px)}55%{transform:scale(1.06);opacity:1;filter:blur(0)}100%{transform:scale(1)}}
@@ -1572,7 +1626,7 @@ function Home({ setMode }) {
             <div style={{ height:6, borderRadius:99, background:"rgba(255,255,255,0.10)", margin:"7px 0 5px", overflow:"hidden" }}>
               <div className="hub-xp" style={{ width:`${rank.pct}%`, height:"100%", background:RED, borderRadius:99 }} />
             </div>
-            <div className="c" style={{ fontSize:12, color:"#78716c" }}>
+            <div className="c" style={{ fontSize:12, color:"#948e89" }}>
               {rank.next ? `${rank.toNext} XP to ${rank.next.name}` : "Top rank reached"}
             </div>
           </div>
@@ -1695,7 +1749,7 @@ function Home({ setMode }) {
 
         {/* record */}
         <section data-reveal>
-        <HubSectionTitle right={<span className="c" style={{ fontSize:12, color:"#57534e" }}>saved on this device</span>}>Your record</HubSectionTitle>
+        <HubSectionTitle right={<span className="c" style={{ fontSize:12, color:"#8c8681" }}>saved on this device</span>}>Your record</HubSectionTitle>
         <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:8 }}>
           {tiles.map((t) => (
             <div key={t.label} style={{ textAlign:"center", padding:"12px 4px", borderRadius:14, border:"1px solid rgba(255,255,255,0.09)", background:"rgba(255,255,255,0.03)" }}>
@@ -1706,7 +1760,7 @@ function Home({ setMode }) {
             </div>
           ))}
         </div>
-        {firstTime && <p className="c" style={{ fontSize:13, color:"#78716c", margin:"8px 2px 0" }}>Finish a Spin or Draft run and your rank, best rung and averages start filling in here.</p>}
+        {firstTime && <p className="c" style={{ fontSize:13, color:"#948e89", margin:"8px 2px 0" }}>Finish a Spin or Draft run and your rank, best rung and averages start filling in here.</p>}
 
         </section>
 
@@ -1749,8 +1803,8 @@ function Home({ setMode }) {
               </div>
             ))}
           </div>
-          <p className="c" style={{ fontSize:13, color:"#78716c", margin:"10px 0 0" }}>
-            Fit a character's tags to its role for a bonus. Force a misfit and they underperform.
+          <p className="c" style={{ fontSize:13, color:"#948e89", margin:"10px 0 0" }}>
+            Fit a character's tags to its role for a bonus. A misfit earns no bonus, but never loses points.
           </p>
         </div>
 
@@ -1867,7 +1921,7 @@ function HomeAbout() {
         <ul style={{ ...list, listStyle:"none", paddingLeft:0 }}>
           {UPDATES.slice(0, 3).map(([date, title, items]) => (
             <li key={date + title} style={{ marginBottom:12 }}>
-              <div><b style={b}>{title}</b> <span style={{ color:"#78716c", fontSize:14 }}>· {date}</span></div>
+              <div><b style={b}>{title}</b> <span style={{ color:"#948e89", fontSize:14 }}>· {date}</span></div>
               <div style={{ color:"#a8a29e", fontSize:15, lineHeight:1.5 }}>{plainText(items[0])}</div>
             </li>
           ))}
@@ -1913,6 +1967,8 @@ function SignatureHint({ character }) {
 function RoleSlot({ role, member, active, onClick, disabled }) {
   const fit = member ? roleFit(member.character, role.id) : null;
   const fitColor = fit ? (fit.tone==="great"?"#22c55e":fit.tone==="good"?"#eab308":"#ef4444") : "#57534e";
+  const seat = member ? seatRating(member.character, role.id) : 0;
+  const seatExtra = member ? seat - member.character.rating - fit.bonus : 0;
   return (
     <button onClick={onClick} disabled={disabled}
       className={active ? "" : "hov"}
@@ -1933,19 +1989,19 @@ function RoleSlot({ role, member, active, onClick, disabled }) {
               <TierBadge tier={member.character.tier} small />
               <span className="c" style={{ fontWeight:700, fontSize:16, color:"#f5f5f4" }}>{member.character.name}</span>
             </span>
-            <span className="a" style={{ fontSize:22, color:fitColor }}>{fittedRating(member.character, role.id)}</span>
+            <span className="a" style={{ fontSize:22, color:fitColor }}>{seat}</span>
           </div>
           <div style={{ marginTop:2, marginBottom:4 }}>
             <div className="c" style={{ fontSize:11, fontWeight:700, color:fitColor, textTransform:"uppercase", letterSpacing:"0.05em", marginBottom:2 }}>{fit.label}</div>
-            <div className="c" style={{ fontSize:11, color:"#78716c", marginBottom:4 }}>
-              {member.character.rating} base{fit.bonus>0 && ` + ${fit.bonus} fit`} = {fittedRating(member.character, role.id)}
+            <div className="c" style={{ fontSize:11, color:"#948e89", marginBottom:4 }}>
+              {member.character.rating} base{fit.bonus>0 && ` + ${fit.bonus} fit`}{seatExtra>0 && ` + ${seatExtra} ability`} = {seat}
             </div>
             <div className="slotTags" style={{ display:"flex", gap:4, flexWrap:"wrap" }}>{member.character.tags.map((t)=><Tag key={t} t={t} small />)}</div>
           </div>
           <AbilityChip ability={member.character.ability} small />
         </div>
       ) : (
-        <div className="c" style={{ fontSize:12, color:"#57534e", textTransform:"uppercase", letterSpacing:"0.15em", marginTop:4 }}>
+        <div className="c" style={{ fontSize:12, color:"#8c8681", textTransform:"uppercase", letterSpacing:"0.15em", marginTop:4 }}>
           {active ? "Placing here…" : "Empty"}
         </div>
       )}
@@ -2081,7 +2137,7 @@ function SharedResultView({ setMode }) {
       <div className="tIn" style={{ maxWidth:480, margin:"60px auto", textAlign:"center" }}>
         <div className="a" style={{ fontSize:26, color:"#f5f5f4", marginBottom:8 }}>LINK UNREADABLE</div>
         <p className="c" style={{ color:"#a8a29e", marginBottom:20 }}>{error}</p>
-        <button onClick={playNow} className="a redBtn" style={{ padding:"14px 28px", borderRadius:12, background:RED, color:"#fff", border:"none", cursor:"pointer", fontSize:17 }}>
+        <button onClick={playNow} className="a redBtn" style={{ padding:"14px 28px", borderRadius:12, background:RED_FILL, color:"#fff", border:"none", cursor:"pointer", fontSize:17 }}>
           Play animeVS →
         </button>
       </div>
@@ -2104,7 +2160,7 @@ function SharedResultView({ setMode }) {
         <div style={{ position:"relative" }}>
           <div className="c" style={{ textTransform:"uppercase", letterSpacing:"0.3em", fontSize:12, color:"#a8a29e", marginBottom:4 }}>animeVS</div>
           <div className="a" style={{ fontSize:52, lineHeight:1, marginBottom:8, color: champion?"#fbbf24":"#f5f5f4" }}>
-            {champion?"CHAMPION":`RUNG ${reached}`}{!champion && <span style={{ color:"#78716c", fontSize:30 }}>/{LADDER.length}</span>}
+            {champion?"CHAMPION":`RUNG ${reached}`}{!champion && <span style={{ color:"#948e89", fontSize:30 }}>/{LADDER.length}</span>}
           </div>
           <p className="c" style={{ color:"#a8a29e", marginBottom:20, fontSize:16 }}>
             {champion?"Toppled every dynasty. Flawless run.":reached===0?"Fell at the first gate.":`Climbed ${reached} before the wall.`}
@@ -2115,7 +2171,7 @@ function SharedResultView({ setMode }) {
           <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
             {team.map(m=>(
               <span key={m.roleId} className="c" style={{ fontSize:13, padding:"3px 9px", borderRadius:6, background:"rgba(0,0,0,0.45)", border:`1px solid ${roleById(m.roleId).color}55`, color:"#d6d3d1" }}>
-                <span style={{ color:roleById(m.roleId).color, fontWeight:700 }}>{roleById(m.roleId).name}:</span> {m.character.name} {fittedRating(m.character,m.roleId)}
+                <span style={{ color:roleById(m.roleId).color, fontWeight:700 }}>{roleById(m.roleId).name}:</span> {m.character.name} {seatRating(m.character,m.roleId)}
               </span>
             ))}
           </div>
@@ -2125,7 +2181,7 @@ function SharedResultView({ setMode }) {
       <div style={{ textAlign:"center", borderRadius:16, padding:"28px 20px", border:"1px solid rgba(255,45,53,0.3)", background:"rgba(255,45,53,0.06)" }}>
         <div className="a" style={{ fontSize:24, color:"#f5f5f4", marginBottom:6 }}>Think you can do better?</div>
         <p className="c" style={{ color:"#a8a29e", fontSize:14, marginBottom:18 }}>Draft your own 7-fighter squad and climb the same 10-rung gauntlet.</p>
-        <button onClick={playNow} className="a redBtn" style={{ padding:"14px 32px", borderRadius:12, background:RED, color:"#fff", border:"none", cursor:"pointer", fontSize:18, boxShadow:"0 8px 30px -8px rgba(255,45,53,0.7)" }}>
+        <button onClick={playNow} className="a redBtn" style={{ padding:"14px 32px", borderRadius:12, background:RED_FILL, color:"#fff", border:"none", cursor:"pointer", fontSize:18, boxShadow:"0 8px 30px -8px rgba(255,45,53,0.7)" }}>
           Build your own team →
         </button>
       </div>
@@ -2172,7 +2228,7 @@ function ClimbResult({ team, onReplay, replayLabel }) {
     if (!code) return;
     let url = code;
     try { url = `${window.location.origin}/?result=${code}`; } catch (e) {}
-    navigator.clipboard?.writeText(url).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),1800);});
+    copyText(url).then((ok) => { if (ok) { setCopied(true); setTimeout(()=>setCopied(false),1800); } else window.prompt("Copy this link to share your result:", url); });
   }
 
   return (
@@ -2185,7 +2241,7 @@ function ClimbResult({ team, onReplay, replayLabel }) {
         <div style={{ position:"relative" }}>
           <div className="c" style={{ textTransform:"uppercase", letterSpacing:"0.3em", fontSize:12, color:"#a8a29e", marginBottom:4 }}>animeVS</div>
           <div className="a" style={{ fontSize:52, lineHeight:1, marginBottom:8, color: champion?"#fbbf24":"#f5f5f4" }}>
-            {champion?"CHAMPION":<>RUNG <CountUp to={reached} duration={0.9} delay={0.2} /></>}{!champion && <span style={{ color:"#78716c", fontSize:30 }}>/{LADDER.length}</span>}
+            {champion?"CHAMPION":<>RUNG <CountUp to={reached} duration={0.9} delay={0.2} /></>}{!champion && <span style={{ color:"#948e89", fontSize:30 }}>/{LADDER.length}</span>}
           </div>
           <p className="c" style={{ color:"#a8a29e", marginBottom:20, fontSize:16 }}>
             {champion?"Toppled every dynasty. Flawless run.":reached===0?"Fell at the first gate.":`Climbed ${reached} before the wall.`}
@@ -2196,7 +2252,7 @@ function ClimbResult({ team, onReplay, replayLabel }) {
           <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
             {team.map(m=>(
               <span key={m.roleId} className="c res-chip" style={{ fontSize:13, padding:"3px 9px", borderRadius:6, background:"rgba(0,0,0,0.45)", border:`1px solid ${roleById(m.roleId).color}55`, color:"#d6d3d1" }}>
-                <span style={{ color:roleById(m.roleId).color, fontWeight:700 }}>{roleById(m.roleId).name}:</span> {m.character.name} {fittedRating(m.character,m.roleId)}
+                <span style={{ color:roleById(m.roleId).color, fontWeight:700 }}>{roleById(m.roleId).name}:</span> {m.character.name} {seatRating(m.character,m.roleId)}
               </span>
             ))}
           </div>
@@ -2206,7 +2262,7 @@ function ClimbResult({ team, onReplay, replayLabel }) {
         <button onClick={shareLink} className="c darkBtn" style={{ flex:1, textTransform:"uppercase", letterSpacing:"0.15em", fontSize:14, fontWeight:700, padding:12, borderRadius:10, border:"1px solid rgba(255,255,255,0.15)", background:"rgba(255,255,255,0.05)", color:"#e7e5e4", cursor:"pointer" }}>
           {copied?"✓ Link copied!":"Share result"}
         </button>
-        <button onClick={onReplay} className="a redBtn" style={{ flex:1, fontSize:18, letterSpacing:"0.03em", padding:12, borderRadius:10, background:RED, color:"#fff", border:"none", cursor:"pointer" }}>
+        <button onClick={onReplay} className="a redBtn" style={{ flex:1, fontSize:18, letterSpacing:"0.03em", padding:12, borderRadius:10, background:RED_FILL, color:"#fff", border:"none", cursor:"pointer" }}>
           {replayLabel}
         </button>
       </div>
@@ -2230,10 +2286,11 @@ function ClimbResult({ team, onReplay, replayLabel }) {
                 <div>
                   <div className="c" style={{ fontSize:10, textTransform:"uppercase", letterSpacing:"0.15em", color:"#a8a29e" }}>You</div>
                   <div className="a" style={{ fontSize:24, color:"#f5f5f4" }}>{r.me.total.toFixed(0)}</div>
+                  {Math.round(r.me.base - teamSeatTotal(team)) > 0 && <div style={{ fontSize:10, color:"#c4b5fd", lineHeight:1.3 }}>+{Math.round(r.me.base - teamSeatTotal(team))} abilities{r.me.abilityNotes.length ? ` (${r.me.abilityNotes.join(", ")})` : ""}</div>}
                   {r.me.edges.length>0 && <div style={{ fontSize:10, color:"#6ee7b7", lineHeight:1.3 }}>+{r.me.bonus} {r.me.edges.join(", ")}</div>}
                   {r.me.duos && r.me.duos.length>0 && <div style={{ fontSize:10, color:"#fbbf24", lineHeight:1.3 }}>+{r.me.duoBonus} {r.me.duos.join(", ")}</div>}
                 </div>
-                <div className="a" style={{ color:"#57534e" }}>VS</div>
+                <div className="a" style={{ color:"#8c8681" }}>VS</div>
                 <div style={{ textAlign:"right" }}>
                   <div className="c" style={{ fontSize:10, textTransform:"uppercase", letterSpacing:"0.15em", color:"#a8a29e" }}>{r.title}</div>
                   <div className="a" style={{ fontSize:24, color:"#d6d3d1" }}>{r.them.total.toFixed(0)}</div>
@@ -2330,7 +2387,7 @@ function SpinStage({
                   background: team[r.id] ? r.color : "rgba(255,255,255,0.10)" }} />
               ))}
             </div>
-            <div className="c" style={{ display:"flex", justifyContent:"space-between", marginTop:6, fontSize:12, color:"#78716c", letterSpacing:"0.06em", textTransform:"uppercase" }}>
+            <div className="c" style={{ display:"flex", justifyContent:"space-between", marginTop:6, fontSize:12, color:"#948e89", letterSpacing:"0.06em", textTransform:"uppercase" }}>
               <span>{filledCount}/{ROLES.length} roles</span>
               {filledCount < ROLES.length && <span>{ROLES.length - filledCount} to go</span>}
             </div>
@@ -2364,7 +2421,7 @@ function SpinStage({
               </div>
             </div>
           )}
-          <div className="c" style={{ marginTop:12, fontSize:12, color:"#78716c", textAlign:"center" }}>{footNote}</div>
+          <div className="c" style={{ marginTop:12, fontSize:12, color:"#948e89", textAlign:"center" }}>{footNote}</div>
         </div>
 
         {/* right: the seven role slots */}
@@ -2396,7 +2453,7 @@ function SpinStage({
               Tap a highlighted role to slot <b style={{color:"#f5f5f4"}}>{activeChar.name}</b>. Match tags to the role for a bonus.
             </p>
           ) : (
-            <p className="c" style={{ marginTop:12, fontSize:13, color:"#78716c", textAlign:"center" }}>
+            <p className="c" style={{ marginTop:12, fontSize:13, color:"#948e89", textAlign:"center" }}>
               {filledCount}/{ROLES.length} roles filled · spin to continue
             </p>
           )}
@@ -2448,6 +2505,21 @@ function playPlaceTone() {
   setTimeout(() => playSpinTone(980, 0.09, "sine", 0.016), 45);
 }
 
+// Copy text for the player. The modern Clipboard API is missing on plain-http pages and
+// in some in-app browsers, so fall back to the old selection method, and report honestly
+// whether it worked so the button can say so.
+async function copyText(text) {
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; } } catch (e) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
+
 // tiny slot-machine reel animation hook shared by both modes
 function useReel(seedBase) {
   const [spinning, setSpinning] = useState(false);
@@ -2496,6 +2568,7 @@ function SpinMode() {
   const allFilled = filledCount === ROLES.length;
   const MAX_REROLLS = MAX_REROLLS_SPIN;
   const rerollsLeft = MAX_REROLLS - rerollsUsed;
+  const finalTeam = useMemo(() => ROLES.map((r) => team[r.id]), [team]);
   const [seenHelp, markSeenHelp] = useSeenModal("animevs_seen_help_spin");
   const [helpOpen, setHelpOpen] = useState(!seenHelp);
 
@@ -2527,7 +2600,7 @@ function SpinMode() {
   }
   function reset() { setTeam({}); setCurrent(null); setSpinCount(0); setRerollsUsed(0); setPhase("play"); }
 
-  if (phase === "done") return <ClimbResult team={ROLES.map((r)=>team[r.id])} onReplay={reset} replayLabel="NEW SPIN" />;
+  if (phase === "done") return <ClimbResult team={finalTeam} onReplay={reset} replayLabel="NEW SPIN" />;
 
   const reelArea = (
     <div className={`spinReel ${spinning ? "spinReelActive" : ""}`} style={{ borderRadius:16, padding:20, border:"1px solid rgba(255,255,255,0.12)", background:"linear-gradient(160deg,rgba(255,45,53,0.10),rgba(255,255,255,0.02) 60%)", textAlign:"center", minHeight: current ? 0 : 210, display:"flex", flexDirection:"column", justifyContent:"center" }}>
@@ -2546,12 +2619,12 @@ function SpinMode() {
         </div>
       ) : reelFace ? (
         <div className="reel reelRolling">
-          <div className="a" style={{ fontSize:40, lineHeight:1, color:"#78716c" }}>{reelFace.rating}</div>
-          <div className="c" style={{ fontWeight:700, fontSize:22, color:"#78716c", marginTop:4 }}>{reelFace.name}</div>
+          <div className="a" style={{ fontSize:40, lineHeight:1, color:"#948e89" }}>{reelFace.rating}</div>
+          <div className="c" style={{ fontWeight:700, fontSize:22, color:"#948e89", marginTop:4 }}>{reelFace.name}</div>
         </div>
       ) : (
         <div>
-          <div className="a" style={{ fontSize:30, color:"#57534e", lineHeight:1.1 }}>READY</div>
+          <div className="a" style={{ fontSize:30, color:"#8c8681", lineHeight:1.1 }}>READY</div>
           <div className="c" style={{ fontSize:14, color:"#a8a29e", marginTop:6 }}>Spin to summon a fighter</div>
         </div>
       )}
@@ -2563,7 +2636,7 @@ function SpinMode() {
       {!current && (
         <button onClick={spin} disabled={spinning || allFilled} className="a redBtn"
           style={{ marginTop:14, width:"100%", fontSize:26, letterSpacing:"0.05em", padding:"16px", borderRadius:12,
-            background:(spinning||allFilled)?"#44210f":RED, color:"#fff", border:"none",
+            background:(spinning||allFilled)?"#44210f":RED_FILL, color:"#fff", border:"none",
             cursor:(spinning||allFilled)?"not-allowed":"pointer",
             boxShadow:(spinning||allFilled)?"none":"0 4px 0 #a31219, 0 12px 30px -10px rgba(255,45,53,0.7)" }}>
           {allFilled ? "TEAM FULL" : spinning ? "SPINNING…" : "SPIN"}
@@ -2617,24 +2690,28 @@ function DraftMode() {
   const filledCount = Object.keys(team).length;
   const allFilled = filledCount === ROLES.length;
   const MAX_REROLLS = MAX_REROLLS_DRAFT;
+  const finalTeam = useMemo(() => ROLES.map((r) => team[r.id]), [team]);
   const [seenHelp, markSeenHelp] = useSeenModal("animevs_seen_help_draft");
   const [helpOpen, setHelpOpen] = useState(!seenHelp);
 
-  const MIN_COST = Math.min(...CHARACTERS.map((c) => c.cost));
-  function affordableCost(currentPlacedCount, spentOverride) {
-    const slotsLeftAfterThis = ROLES.length - currentPlacedCount - 1;
-    const reserve = slotsLeftAfterThis * MIN_COST;
-    const spent = spentOverride !== undefined ? spentOverride : placed.reduce((s,x)=>s+x.cost,0);
-    return (BUDGET - spent) - reserve;
+  // What has to be held back so the remaining roles can still be filled: the real cost
+  // of the cheapest fighters still available once this pick is made. A flat "cheapest
+  // cost times slots" is wrong as soon as the cheapest fighters run out, because each
+  // can only be bought once.
+  function reserveAfter(pick) {
+    const slots = ROLES.length - Object.keys(team).length - 1;
+    if (slots <= 0) return 0;
+    const costs = CHARACTERS.filter((c) => !takenIds.includes(c.id) && (!pick || c.id !== pick.id)).map((c) => c.cost).sort((x, y) => x - y);
+    return costs.slice(0, slots).reduce((sum, x) => sum + x, 0);
   }
+  const canAfford = (c) => c.cost + reserveAfter(c) <= BUDGET - placed.reduce((sum, x) => sum + x.cost, 0);
   // Draw 5 options but GUARANTEE at least one is affordable, so the player can
   // always make a legal pick — no softlock, no need for free rerolls.
   function drawAffordable(pool, drawSeed) {
-    const cap = affordableCost(Object.keys(team).length);
     let opts = drawFrom(pool, DRAW_SIZE, drawSeed);
-    if (!opts.some((c) => c.cost <= cap)) {
+    if (!opts.some(canAfford)) {
       // none affordable: swap the priciest option for the cheapest affordable fighter in the pool
-      const affordable = pool.filter((c) => c.cost <= cap).sort((a,b)=>a.cost-b.cost);
+      const affordable = pool.filter(canAfford).sort((a,b)=>a.cost-b.cost);
       if (affordable.length) {
         opts = [...opts].sort((a,b)=>b.cost-a.cost);
         opts[0] = affordable[0];
@@ -2658,10 +2735,13 @@ function DraftMode() {
     const n = rerollNonce + 1;
     setRerollsUsed((r) => r + 1);                 // functional update — no stale closure
     setRerollNonce(n);
+    // The old five go at once. Left on screen they stayed tappable while the reel spun,
+    // and picking one handed the player a second set of options drawn against stale state.
+    setOptions(null);
     run(pool, () => setOptions(drawAffordable(pool, seed ^ (spinCount*2654435761) ^ (n*40503))));
   }
   function choose(c) {
-    if (c.cost > affordableCost(Object.keys(team).length)) return; // reserve-aware guard
+    if (spinning || !canAfford(c)) return; // reserve-aware guard
     setCurrent(c); setOptions(null);
   }
   function placeInto(roleId) {
@@ -2677,12 +2757,11 @@ function DraftMode() {
     setRerollsUsed(0); setRerollNonce(0); setPhase("play");
   }
 
-  if (phase === "done") return <ClimbResult team={ROLES.map((r)=>team[r.id])} onReplay={reset} replayLabel="NEW DRAFT" />;
+  if (phase === "done") return <ClimbResult team={finalTeam} onReplay={reset} replayLabel="NEW DRAFT" />;
 
   const budgetLeftForPick = BUDGET - placed.reduce((s,x)=>s+x.cost,0);
   const slotsAfterThis = ROLES.length - Object.keys(team).length - 1;
-  const reserveNeeded = Math.max(0, slotsAfterThis * MIN_COST);
-  const maxAffordable = budgetLeftForPick - reserveNeeded;
+  const reserveNeeded = reserveAfter(null);
 
   const reelArea = (
     <div className={`spinReel ${spinning ? "spinReelActive" : ""}`} style={{ borderRadius:16, padding:16, border:"1px solid rgba(59,130,246,0.30)", background:"linear-gradient(160deg,rgba(59,130,246,0.14),rgba(255,255,255,0.02) 60%)", minHeight: current ? 0 : 210 }}>
@@ -2703,16 +2782,16 @@ function DraftMode() {
         <div>
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:10, padding:"8px 12px", borderRadius:8, background:"rgba(59,130,246,0.10)", border:"1px solid rgba(59,130,246,0.3)" }}>
             <span className="c" style={{ fontSize:12, textTransform:"uppercase", letterSpacing:"0.12em", color:"#a8a29e" }}>Choose one · your budget</span>
-            <span className="a" style={{ fontSize:22, color:"#93c5fd", lineHeight:1 }}>{budgetLeftForPick}<span style={{ color:"#57534e", fontSize:14 }}> cr left</span></span>
+            <span className="a" style={{ fontSize:22, color:"#93c5fd", lineHeight:1 }}>{budgetLeftForPick}<span style={{ color:"#8c8681", fontSize:14 }}> cr left</span></span>
           </div>
           {reserveNeeded > 0 && (
-            <div className="c" style={{ fontSize:11, color:"#78716c", marginBottom:8, textAlign:"center" }}>
+            <div className="c" style={{ fontSize:11, color:"#948e89", marginBottom:8, textAlign:"center" }}>
               Keeping {reserveNeeded} cr in reserve so you can fill your last {slotsAfterThis} role{slotsAfterThis===1?"":"s"}.
             </div>
           )}
           <div className="draftOptions" style={{ display:"flex", flexDirection:"column", gap:7 }}>
             {options.map((c)=>{
-              const tooPricey = c.cost > maxAffordable;
+              const tooPricey = !canAfford(c);
               const leftAfter = budgetLeftForPick - c.cost;
               return (
                 <button key={c.id} onClick={()=>choose(c)} disabled={tooPricey} className={`${tooPricey?"":"hov"} draftOption`}
@@ -2724,13 +2803,13 @@ function DraftMode() {
                         <TierBadge tier={c.tier} small />
                         <span className="c" style={{ fontWeight:700, fontSize:15, color:"#f5f5f4" }}>{c.name}</span>
                       </div>
-                      <div className="c" style={{ fontSize:10, textTransform:"uppercase", letterSpacing:"0.05em", color:"#78716c", marginTop:2 }}>{c.series}</div>
+                      <div className="c" style={{ fontSize:10, textTransform:"uppercase", letterSpacing:"0.05em", color:"#948e89", marginTop:2 }}>{c.series}</div>
                     </div>
                     {/* prominent cost block */}
                     <div style={{ textAlign:"right", flexShrink:0 }}>
                       <div style={{ display:"flex", alignItems:"baseline", gap:6, justifyContent:"flex-end" }}>
                         <span className="a" style={{ fontSize:20, color:"#f5f5f4" }}>{c.rating}</span>
-                        <span className="c" style={{ fontSize:10, color:"#57534e", textTransform:"uppercase" }}>pwr</span>
+                        <span className="c" style={{ fontSize:10, color:"#8c8681", textTransform:"uppercase" }}>pwr</span>
                       </div>
                       <div className="a" style={{ fontSize:20, lineHeight:1.1, color: tooPricey?"#ef4444":"#fbbf24", marginTop:2 }}>
                         −{c.cost}<span className="c" style={{ fontSize:11, color:"#a8a29e", fontFamily:"inherit" }}> cr</span>
@@ -2755,12 +2834,12 @@ function DraftMode() {
         </div>
       ) : reelFace ? (
         <div className="reel" style={{ textAlign:"center", padding:"40px 0" }}>
-          <div className="a" style={{ fontSize:40, lineHeight:1, color:"#78716c" }}>{reelFace.rating}</div>
-          <div className="c" style={{ fontWeight:700, fontSize:22, color:"#78716c", marginTop:4 }}>{reelFace.name}</div>
+          <div className="a" style={{ fontSize:40, lineHeight:1, color:"#948e89" }}>{reelFace.rating}</div>
+          <div className="c" style={{ fontWeight:700, fontSize:22, color:"#948e89", marginTop:4 }}>{reelFace.name}</div>
         </div>
       ) : (
         <div style={{ textAlign:"center", padding:"50px 0" }}>
-          <div className="a" style={{ fontSize:30, color:"#57534e", lineHeight:1.1 }}>READY</div>
+          <div className="a" style={{ fontSize:30, color:"#8c8681", lineHeight:1.1 }}>READY</div>
           <div className="c" style={{ fontSize:14, color:"#a8a29e", marginTop:6 }}>Spin for five options</div>
         </div>
       )}
@@ -2772,7 +2851,7 @@ function DraftMode() {
       {!options && !current && (
         <button onClick={spin} disabled={spinning || allFilled} className="a redBtn"
           style={{ marginTop:14, width:"100%", fontSize:26, letterSpacing:"0.05em", padding:"16px", borderRadius:12,
-            background:(spinning||allFilled)?"#44210f":RED, color:"#fff", border:"none",
+            background:(spinning||allFilled)?"#44210f":RED_FILL, color:"#fff", border:"none",
             cursor:(spinning||allFilled)?"not-allowed":"pointer",
             boxShadow:(spinning||allFilled)?"none":"0 4px 0 #a31219, 0 12px 30px -10px rgba(255,45,53,0.7)" }}>
           {allFilled ? "TEAM FULL" : spinning ? "SPINNING…" : "SPIN"}
@@ -2822,6 +2901,7 @@ export {
   abilityText,
   ALL_TAGS,
   AUCTION_BUDGET,
+  AUCTION_MAX_DRY,
   AUCTION_MIN_BID,
   auctionBid,
   auctionClockMs,
@@ -2841,6 +2921,7 @@ export {
   BUDGET,
   byId,
   CHARACTERS,
+  copyText,
   decodeTeam,
   drawFrom,
   encodeTeam,
@@ -2853,13 +2934,16 @@ export {
   mulberry32,
   PICKS,
   playPlaceTone,
+  RED_FILL,
   resolvePvP,
   resolveRung,
   roleFit,
   ROLES,
+  seatRating,
   SignatureHint,
   SpinStage,
   Tag,
+  teamSeatTotal,
   TIER_TAG_CAP,
   TierBadge,
   useReel,

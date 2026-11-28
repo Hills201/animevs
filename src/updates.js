@@ -5,6 +5,15 @@
 // Each entry: [date, title, [items]]. Items may contain simple HTML (<a>, <b>);
 // the home screen strips the tags and shows plain text.
 export const UPDATES = [
+  ["28 November 2026", "A full review: fixes, clearer numbers and corrected guides", [
+    "The numbers next to each fighter now include their ability bonuses, and the results screen lists the rest, so everything on screen adds up to your team's score.",
+    "Fixed a Draft bug where tapping an old option during a reroll could hand you a duplicate fighter or a dead end.",
+    "A rung is never lost when the two scores shown are equal. Scores are compared exactly as displayed.",
+    "If the game updates while you have it open, it now offers a reload instead of going blank.",
+    "Mirko and Reze had a broken ability that did nothing. Both now have a working one.",
+    "The <a href=\"/guides/ladder\">ladder guide</a> now lists the cheapest counters against every rival squad, and several mistakes in the <a href=\"/guides/counters\">counters</a> and <a href=\"/guides/budget-strategy\">budget</a> guides are corrected.",
+    "Pages load faster and work better with screen readers and keyboards.",
+  ]],
   ["21 November 2026", "Fixes, zoom and a steadier Daily", [
     "Four new guides: <a href=\"/guides/first-run\">a full run worked through step by step</a>, <a href=\"/guides/common-mistakes\">six mistakes that end runs early</a>, <a href=\"/guides/daily-strategy\">Daily puzzle strategy with the best opening guesses</a> and <a href=\"/guides/design-notes\">design notes</a> on why the rules are what they are.",
     "You can now pinch to zoom the game on phones and tablets.",

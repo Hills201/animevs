@@ -34,6 +34,7 @@ import {
   auctionStart,
   auctionTeamValid,
   byId,
+  copyText,
   decodeTeam,
   drawFrom,
   encodeTeam,
@@ -41,6 +42,8 @@ import {
   playPlaceTone,
   resolvePvP,
   roleFit,
+  seatRating,
+  teamSeatTotal,
   useReel,
   useSeenModal
 } from "./App.jsx";
@@ -311,7 +314,7 @@ function PvpMode() {
             <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
               <button onClick={createLiveRoom} className="a" style={{ padding:14, borderRadius:10, background:"#22c55e", color:"#07130a", border:"none", cursor:"pointer", fontSize:16 }}>CREATE ROOM</button>
               <div style={{ display:"flex", gap:8 }}>
-                <input id="pvp-room-join" placeholder="ROOM CODE" className="c"
+                <input id="pvp-room-join" aria-label="Room code" placeholder="ROOM CODE" autoCapitalize="characters" autoComplete="off" className="c"
                   style={{ minWidth:0, flex:1, padding:"12px", borderRadius:9, background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.14)", color:"#f5f5f4", fontSize:15, textTransform:"uppercase", outline:"none", letterSpacing:"0.12em" }}
                   onKeyDown={(e)=>{ if(e.key === "Enter") joinLiveRoom(e.currentTarget.value); }} />
                 <button onClick={()=>joinLiveRoom(document.getElementById("pvp-room-join")?.value || "")} className="c" style={{ padding:"11px 16px", borderRadius:9, background:"rgba(255,255,255,0.08)", border:"1px solid rgba(255,255,255,0.14)", color:"#e7e5e4", cursor:"pointer", fontWeight:700 }}>JOIN</button>
@@ -342,11 +345,11 @@ function PvpMode() {
           </div>
         ) : reelFace ? (
           <div className="reel reelRolling">
-            <div className="a" style={{ fontSize:40, lineHeight:1, color:"#78716c" }}>{reelFace.rating}</div>
-            <div className="c" style={{ fontWeight:700, fontSize:22, color:"#78716c", marginTop:4 }}>{reelFace.name}</div>
+            <div className="a" style={{ fontSize:40, lineHeight:1, color:"#948e89" }}>{reelFace.rating}</div>
+            <div className="c" style={{ fontWeight:700, fontSize:22, color:"#948e89", marginTop:4 }}>{reelFace.name}</div>
           </div>
         ) : (
-          <div><div className="a" style={{ fontSize:30, color:"#57534e" }}>READY</div>
+          <div><div className="a" style={{ fontSize:30, color:"#8c8681" }}>READY</div>
             <div className="c" style={{ fontSize:14, color:"#a8a29e", marginTop:6 }}>Spin to summon a fighter</div></div>
         )}
       </div>
@@ -559,6 +562,10 @@ function AuctionMode({ onExit }) {
     try { window.history.replaceState({}, "", `?room=${c}&m=auction`); } catch (e) {}
   }
   function leave() {
+    // Once the auction is running, leaving gives up the seat for good and strands the
+    // other player, so a stray tap on "Leave" asks first.
+    const live = rowRef.current && !["lobby", "done"].includes(rowRef.current.state.phase);
+    if (live && !window.confirm("Leave this auction? You won't be able to rejoin, and your opponent will be left waiting.")) return;
     try { if (code) { sessionStorage.removeItem(`animevs:auction-role:${code}`); sessionStorage.removeItem(`animevs:auction-team:${code}:${me}`); } } catch (e) {}
     try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {}
     rowRef.current = null;
@@ -715,7 +722,7 @@ function AuctionMode({ onExit }) {
     try { return `${window.location.origin}/?room=${code}&m=auction`; } catch (e) { return code; }
   }
   function copyInvite() {
-    navigator.clipboard?.writeText(inviteLink()).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); });
+    copyText(inviteLink()).then((ok) => { if (ok) { setCopied(true); setTimeout(() => setCopied(false), 1800); } else window.prompt("Copy this invite link and send it to your opponent:", inviteLink()); });
   }
 
   const help = helpOpen ? <HowToPlayModal modeId="auction" onClose={() => { setHelpOpen(false); markSeenHelp(); }} /> : null;
@@ -743,7 +750,7 @@ function AuctionMode({ onExit }) {
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <button onClick={createRoom} className="a" style={{ padding: 14, borderRadius: 10, background: AUCTION_GOLD, color: "#1a1004", border: "none", cursor: "pointer", fontSize: 16 }}>CREATE AUCTION ROOM</button>
               <div style={{ display: "flex", gap: 8 }}>
-                <input id="auction-room-join" placeholder="ROOM CODE" className="c"
+                <input id="auction-room-join" aria-label="Room code" placeholder="ROOM CODE" autoCapitalize="characters" autoComplete="off" className="c"
                   style={{ minWidth:0, flex: 1, padding: 12, borderRadius: 9, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.14)", color: "#f5f5f4", fontSize: 15, textTransform: "uppercase", outline: "none", letterSpacing: "0.12em" }}
                   onKeyDown={(e) => { if (e.key === "Enter") joinRoom(e.currentTarget.value); }} />
                 <button onClick={() => joinRoom(document.getElementById("auction-room-join")?.value || "")} className="c"
@@ -753,7 +760,7 @@ function AuctionMode({ onExit }) {
             {err && <div className="c" style={{ marginTop: 8, fontSize: 12, color: "#f87171" }}>{err}</div>}
           </div>
         )}
-        <button onClick={onExit} className="c" style={{ marginTop: 16, background: "transparent", border: "none", color: "#78716c", cursor: "pointer", fontSize: 13 }}>← Back to Versus</button>
+        <button onClick={onExit} className="c" style={{ marginTop: 16, background: "transparent", border: "none", color: "#948e89", cursor: "pointer", fontSize: 13 }}>← Back to Versus</button>
       </div>
     );
   }
@@ -787,7 +794,7 @@ function AuctionMode({ onExit }) {
           )}
           {err && <div className="c" style={{ marginTop: 8, fontSize: 12, color: "#f87171" }}>{err}</div>}
         </div>
-        <button onClick={leave} className="c" style={{ marginTop: 16, background: "transparent", border: "none", color: "#78716c", cursor: "pointer", fontSize: 13 }}>Leave room</button>
+        <button onClick={leave} className="c" style={{ marginTop: 16, background: "transparent", border: "none", color: "#948e89", cursor: "pointer", fontSize: 13 }}>Leave room</button>
       </div>
     );
   }
@@ -883,7 +890,7 @@ function AuctionMode({ onExit }) {
           </div>
         ) : lotVisible ? (
           <div key={`${s.lot}:${settleKey}`} className="spinPop spinLand">
-            <div className="c" style={{ fontSize: 11, letterSpacing: "0.2em", color: "#78716c", textTransform: "uppercase" }}>Lot {s.lot + 1}</div>
+            <div className="c" style={{ fontSize: 11, letterSpacing: "0.2em", color: "#948e89", textTransform: "uppercase" }}>Lot {s.lot + 1}</div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
               <TierBadge tier={lot.tier} />
               <div className="a" style={{ fontSize: 38, lineHeight: 1, color: "#f5f5f4" }}>{lot.rating}</div>
@@ -893,15 +900,15 @@ function AuctionMode({ onExit }) {
             <div style={{ display: "flex", gap: 5, justifyContent: "center", flexWrap: "wrap", marginBottom: 8 }}>{lot.tags.map((t) => <Tag key={t} t={t} small />)}</div>
             <AbilityChip ability={lot.ability} small />
             <SignatureHint character={lot} />
-            <div className="c" style={{ marginTop: 6, fontSize: 12, color: "#78716c" }}>Draft value ${lot.cost}</div>
+            <div className="c" style={{ marginTop: 6, fontSize: 12, color: "#948e89" }}>Draft value ${lot.cost}</div>
           </div>
         ) : reelFace ? (
           <div className="reel reelRolling">
-            <div className="a" style={{ fontSize: 38, lineHeight: 1, color: "#78716c" }}>{reelFace.rating}</div>
-            <div className="c" style={{ fontWeight: 700, fontSize: 22, color: "#78716c", marginTop: 4 }}>{reelFace.name}</div>
+            <div className="a" style={{ fontSize: 38, lineHeight: 1, color: "#948e89" }}>{reelFace.rating}</div>
+            <div className="c" style={{ fontWeight: 700, fontSize: 22, color: "#948e89", marginTop: 4 }}>{reelFace.name}</div>
           </div>
         ) : (
-          <div className="a" style={{ fontSize: 28, color: "#57534e" }}>NEXT FIGHTER…</div>
+          <div className="a" style={{ fontSize: 28, color: "#8c8681" }}>NEXT FIGHTER…</div>
         )}
       </div>
 
@@ -979,18 +986,18 @@ function AuctionMode({ onExit }) {
             <button data-act="fold" onClick={fold} className="c" style={{ marginTop: 8, width: "100%", padding: 13, borderRadius: 10, background: "rgba(239,68,68,0.18)", border: "2px solid #ef4444", color: "#fecaca", cursor: "pointer", fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", fontSize: 14, boxShadow: "0 0 0 3px rgba(239,68,68,0.10)" }}>
               {theyLead ? `Let go · rival wins at $${s.hi}` : s.folded === me ? "Passed" : "Pass on this fighter"}
             </button>
-            <div className="c" style={{ marginTop: 6, fontSize: 11, color: "#78716c", textAlign: "center" }}>
+            <div className="c" style={{ marginTop: 6, fontSize: 11, color: "#948e89", textAlign: "center" }}>
               You can bid up to ${myMax} ({PICKS - mine.won.length - 1 > 0 ? `$${PICKS - mine.won.length - 1} kept back for your other empty slots` : "last slot"}).
             </div>
           </>
         )}
-        {s.phase === "spin" && <div className="c" style={{ textAlign: "center", fontSize: 13, color: "#78716c" }}>Bidding opens in a moment…</div>}
+        {s.phase === "spin" && <div className="c" style={{ textAlign: "center", fontSize: 13, color: "#948e89" }}>Bidding opens in a moment…</div>}
         {note && <div className="c" style={{ marginTop: 8, textAlign: "center", fontSize: 12, color: "#f87171" }}>{note}</div>}
         {err && <div className="c" style={{ marginTop: 8, textAlign: "center", fontSize: 12, color: "#f87171" }}>{err}</div>}
       </div>
       {theirs.won.length > 0 && (
         <div style={{ marginTop: 12 }}>
-          <div className="c" style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.16em", color: "#78716c", marginBottom: 5 }}>Rival's squad (roles hidden)</div>
+          <div className="c" style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.16em", color: "#948e89", marginBottom: 5 }}>Rival's squad (roles hidden)</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
             {theirs.won.map((w) => (
               <span key={w.id} className="c" style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 999, background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.12)", color: "#d6d3d1" }}>
@@ -1007,7 +1014,7 @@ function AuctionMode({ onExit }) {
     <div className="tIn">
       <div style={{ marginBottom: 10, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
         <div className="c" style={{ fontSize: 12, color: "#a8a29e" }}>Room <b style={{ color: "#f5f5f4", letterSpacing: "0.1em" }}>{code}</b> · player {me.toUpperCase()}</div>
-        <button onClick={leave} className="c" style={{ background: "transparent", border: "none", color: "#78716c", cursor: "pointer", fontSize: 12 }}>Leave</button>
+        <button onClick={leave} className="c" style={{ background: "transparent", border: "none", color: "#948e89", cursor: "pointer", fontSize: 12 }}>Leave</button>
       </div>
       <SpinStage
         title="Auction" subtitle="Win a fighter, then slot them into a role." accent="#a855f7" quickPlace={false}
@@ -1031,7 +1038,7 @@ function TeamColumn({ label, team, score, side, win }) {
         {ROLES.map((role) => {
           const m = team.find((x) => x.roleId === role.id);
           if (!m) return null;
-          const fr = fittedRating(m.character, role.id);
+          const fr = seatRating(m.character, role.id);
           return (
             <div key={role.id} style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:8 }}>
               <div style={{ minWidth:0 }}>
@@ -1039,13 +1046,16 @@ function TeamColumn({ label, team, score, side, win }) {
                   <span style={{ height:7, width:7, borderRadius:99, background:role.color, flexShrink:0 }} />
                   <span className="c" style={{ fontWeight:700, fontSize:13, color:"#f5f5f4", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{m.character.name}</span>
                 </div>
-                <div className="c" style={{ fontSize:10, color:"#78716c", marginLeft:12 }}>{role.name}</div>
+                <div className="c" style={{ fontSize:10, color:"#948e89", marginLeft:12 }}>{role.name}</div>
               </div>
               <span className="a" style={{ fontSize:16, color:"#e7e5e4", flexShrink:0 }}>{fr}</span>
             </div>
           );
         })}
       </div>
+      {Math.round(score.base - teamSeatTotal(team)) > 0 && (
+        <div className="c" style={{ fontSize:10, color:"#c4b5fd", marginTop:8, lineHeight:1.3 }}>+{Math.round(score.base - teamSeatTotal(team))} abilities{score.abilityNotes.length ? ` (${score.abilityNotes.join(", ")})` : ""}</div>
+      )}
       {score.edges.length > 0 && (
         <div className="c" style={{ fontSize:10, color:"#6ee7b7", marginTop:8, lineHeight:1.3 }}>+{score.bonus} {score.edgeDetails.map((e) => `${e.label} (+${e.bonus})`).join(", ")}</div>
       )}

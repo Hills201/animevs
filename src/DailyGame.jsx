@@ -66,7 +66,7 @@ function HeaderRow() {
       {COLUMNS.map((c) => (
         <div key={c.key} className="c"
           style={{ fontSize:9.5, textTransform:"uppercase", letterSpacing:"0.08em",
-            color:"#78716c", textAlign:"center", fontWeight:700 }}>
+            color:"#948e89", textAlign:"center", fontWeight:700 }}>
           {c.label}
         </div>
       ))}
@@ -111,6 +111,7 @@ function GuessInput({ characters, guessed, onGuess, disabled }) {
   return (
     <div ref={boxRef} style={{ position:"relative" }}>
       <input
+        aria-label="Guess a fighter"
         value={text}
         disabled={disabled}
         onChange={(e) => { setText(e.target.value); setOpen(true); }}
@@ -138,7 +139,7 @@ function GuessInput({ characters, guessed, onGuess, disabled }) {
                 gap:10, padding:"10px 12px", cursor:"pointer", border:"none", textAlign:"left",
                 background: i === highlight ? "rgba(255,45,53,0.14)" : "transparent" }}>
               <span className="c" style={{ fontWeight:700, fontSize:14, color:"#f5f5f4" }}>{c.name}</span>
-              <span className="c" style={{ fontSize:11, color:"#78716c" }}>{c.series}</span>
+              <span className="c" style={{ fontSize:11, color:"#948e89" }}>{c.series}</span>
             </button>
           ))}
         </div>
@@ -159,7 +160,7 @@ function NextPuzzle() {
   const s = Math.floor((left % 60000) / 1000);
   const pad = (n) => String(n).padStart(2, "0");
   return (
-    <div className="c" style={{ fontSize:12, color:"#78716c", textTransform:"uppercase", letterSpacing:"0.15em" }}>
+    <div className="c" style={{ fontSize:12, color:"#948e89", textTransform:"uppercase", letterSpacing:"0.15em" }}>
       Next puzzle in <span className="a" style={{ color:"#d6d3d1", fontSize:15 }}>{pad(h)}:{pad(m)}:{pad(s)}</span>
     </div>
   );
@@ -212,7 +213,8 @@ export default function DailyGame({ characters }) {
       if (navigator.share) await navigator.share({ text: shareText });
       else { await navigator.clipboard.writeText(shareText); setCopied(true); setTimeout(() => setCopied(false), 1800); }
     } catch (e) {
-      try { await navigator.clipboard.writeText(shareText); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch (e2) {}
+      if (e && e.name === "AbortError") return;   // the player closed the share sheet
+      try { await navigator.clipboard.writeText(shareText); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch (e2) { window.prompt("Copy your result:", shareText); }
     }
   };
 
@@ -239,14 +241,14 @@ export default function DailyGame({ characters }) {
           <div className="a" style={{ fontSize:26, color: streak ? NEAR : "#57534e", lineHeight:1 }}>
             {streak}
           </div>
-          <div className="c" style={{ fontSize:10, textTransform:"uppercase", letterSpacing:"0.15em", color:"#78716c" }}>
+          <div className="c" style={{ fontSize:10, textTransform:"uppercase", letterSpacing:"0.15em", color:"#948e89" }}>
             streak{save.best ? ` · best ${save.best}` : ""}
           </div>
         </div>
       </div>
 
       {!done && (
-        <p className="c" style={{ fontSize:12, color:"#78716c", margin:"0 0 14px", lineHeight:1.5 }}>
+        <p className="c" style={{ fontSize:12, color:"#948e89", margin:"0 0 14px", lineHeight:1.5 }}>
           Green means exact. Grey means no. On <b style={{ color:"#a8a29e" }}>Debut</b>, ▲ means the answer's anime
           is newer than your guess. Hair is always the character's <b style={{ color:"#a8a29e" }}>debut form</b>.
         </p>
@@ -255,14 +257,14 @@ export default function DailyGame({ characters }) {
       {!done && (
         <div style={{ marginBottom:16 }}>
           <GuessInput characters={characters} guessed={guessedSet} onGuess={(c) => commit([...guessIds, c.id])} />
-          <div className="c" style={{ marginTop:8, fontSize:12, color:"#78716c" }}>
+          <div className="c" style={{ marginTop:8, fontSize:12, color:"#948e89" }}>
             {left} {left === 1 ? "guess" : "guesses"} left
           </div>
         </div>
       )}
 
       {guesses.length > 0 && (
-        <div className="dailyScroll">
+        <div className="dailyScroll" tabIndex={0} role="region" aria-label="Your guesses">
           <div style={{ minWidth:520 }}>
             <HeaderRow />
             {guesses.map((g, i) => <GuessRow key={g.id} guess={g} answer={answer} index={i} />)}

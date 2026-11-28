@@ -68,15 +68,15 @@ export default function SupportPopup({ variant = "run" }) {
       <div role="dialog" aria-modal="true" aria-label="Support animeVS" onClick={(e) => e.stopPropagation()} className="slam"
         style={{ position:"relative", width:"100%", maxWidth:380, boxSizing:"border-box", textAlign:"center", borderRadius:16, padding:"28px 22px 20px",
           border:"1px solid rgba(255,45,53,0.4)", background:"linear-gradient(160deg,#1f1013,#0b0c10 65%)", boxShadow:"0 24px 70px -20px rgba(255,45,53,0.45)" }}>
-        <button onClick={() => close(false)} aria-label="Close" style={{ position:"absolute", top:8, right:10, width:32, height:32, border:"none", background:"transparent", color:"#78716c", fontSize:22, cursor:"pointer" }}>×</button>
+        <button onClick={() => close(false)} aria-label="Close" style={{ position:"absolute", top:8, right:10, width:32, height:32, border:"none", background:"transparent", color:"#948e89", fontSize:22, cursor:"pointer" }}>×</button>
         <div style={{ fontSize:34, marginBottom:6 }}>{c.emoji}</div>
         <div className="a" style={{ fontSize:26, color:"#f5f5f4", marginBottom:8 }}>{c.title}</div>
         <p className="c" style={{ color:"#a8a29e", fontSize:15, lineHeight:1.5, margin:"0 0 18px" }}>{c.body}</p>
         <a href="https://ko-fi.com/animevs" target="_blank" rel="noopener noreferrer" onClick={() => close(true)} className="a redBtn"
-          style={{ display:"block", padding:"13px 16px", borderRadius:10, background:RED, color:"#fff", textDecoration:"none", fontSize:18, letterSpacing:"0.03em" }}>
+          style={{ display:"block", padding:"13px 16px", borderRadius:10, background:"#dc1f29", color:"#fff", textDecoration:"none", fontSize:18, letterSpacing:"0.03em" }}>
           Support on Ko-fi
         </a>
-        <button onClick={() => close(false)} className="c" style={{ marginTop:10, padding:"8px 12px", border:"none", background:"transparent", color:"#78716c", fontSize:14, cursor:"pointer" }}>
+        <button onClick={() => close(false)} className="c" style={{ marginTop:10, padding:"8px 12px", border:"none", background:"transparent", color:"#948e89", fontSize:14, cursor:"pointer" }}>
           Maybe later
         </button>
       </div>

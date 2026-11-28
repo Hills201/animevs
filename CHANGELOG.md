@@ -1,5 +1,39 @@
 # Changelog
 
+## Full review pass (28 November 2026)
+Two independent reviews (game code; guide pages and SEO) plus Lighthouse and axe audits of the live site. Everything below was verified in a browser or against the source.
+
+**Game bugs**
+- A deploy no longer blanks the app for people who already have it open. Screens that load on demand sit behind an error boundary with a Reload button, and the page reloads itself once when a code file from an old deploy is missing.
+- Draft: the old five options are removed as soon as a reroll starts. They used to stay tappable while the reel spun, which could hand out a duplicate fighter or a dead end.
+- Draft: the reserve is now the real cost of the cheapest fighters still available, not "cheapest cost times slots", so a run cannot be stranded if the cheap fighters run out. The health check asserts the seven cheapest fit the budget.
+- Scores are compared as displayed (whole numbers), on the ladder and in Versus. A rung could be lost at "770 to 770".
+- Mirko and Reze had a corrupted ability (`rival_bonus` with no bonus, aimed at a squad that is not on the ladder) that printed "+undefined" and never fired. Both are `tag_projection: barrier`, which their stray `tag` field shows was intended. The health check now validates every ability's required fields.
+- Per-fighter numbers include seat-fixed ability bonuses (role synergy, adaptable), and results list the remaining "abilities" total, so what is on screen adds up to the team score.
+- The battle animation no longer restarts when the app re-renders (the results screen was handed a new team array each time).
+- Home parallax now attaches (it asked for the smooth scroller before it existed).
+- Copy buttons fall back when the Clipboard API is missing and never fail silently; a cancelled share sheet no longer says "Copied".
+- Auction: "Leave" asks for confirmation once the auction is running; the how-to explains the four-unsold rule.
+
+**Fighter editor**
+- A failed Undo keeps the roster it was restoring. Edits made before connecting are carried over field by field. A rejected token is forgotten and Connect retries. Leaving with unsaved changes asks first. Every field is labelled.
+
+**Accessibility** (axe: 0 findings on 17 game screens and 19 static pages; guide pages Lighthouse 91 → 100)
+- One `<main>` landmark; dialogs are announced, close on Escape and return focus; inputs are labelled; the Daily grid and wide tables scroll from the keyboard; a skip link on static pages.
+- Dim grey text lifted to at least 4.6:1. Filled red buttons use a deeper red (`#dc1f29`, 4.9:1 under white text).
+
+**Guides**
+- Ladder guide: the per-rung counter advice was backwards ("bring more than 7 psychic tags"). It now lists the cheapest counters against each squad and the rival counters you can block.
+- Counters guide: corrected the "weak spot" and "stacking" tips and the reward table (Situational edges cap at a fourth point).
+- Corrected statements about rival seating and clutch, Auction bidding, the Support signature family, Daily clue colours, saved progress, and several counts that disagreed with their tables. Stale literals are now computed.
+- Privacy: says the feedback email is optional rather than never asked for, discloses that Google's ad script loads site-wide, and names the companies that handle data.
+
+**SEO and speed**
+- Fonts are served from the site (`public/fonts`), removing the render-blocking request to Google Fonts.
+- Share image (`og.png`), Twitter card, web app manifest, and structured data (WebSite/VideoGame, Article, BreadcrumbList, FAQPage). Titles no longer double the brand; descriptions fit. Sitemap has last-modified dates.
+- Security headers on every response (`nosniff`, `SAMEORIGIN`, referrer and permissions policies).
+- The content build refuses to write a page whose text contains "undefined", "NaN" or an unrendered template, or whose title or description would be truncated.
+
 ## Fighter editor (28 November 2026)
 - New owner-only screen at `/?edit` for changing fighters' ratings, costs, tiers, signature roles, tags and abilities from a phone. It lists changes in words, runs a balance check (300 simulated teams, before and after), and saves with one commit to `main` through GitHub's API using a token kept on the device.
 - After a save it shows when the change is live or that the build failed, and can undo the save.
