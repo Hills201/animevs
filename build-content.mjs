@@ -35,7 +35,9 @@ const raw = fs.readFileSync(SRC, "utf8");
 const a = raw.indexOf("const CHARACTERS"), b = raw.indexOf("const INK =");
 if (a < 0 || b <= a) { console.error("build-content: couldn't find the logic section in " + SRC); process.exit(1); }
 const tmp = path.join(os.tmpdir(), `animevs-content-${Date.now()}.mjs`);
-fs.writeFileSync(tmp, raw.slice(a, b) + `
+// The roster is its own JSON file; the sliced logic expects it as FIGHTERS.
+const FIGHTERS_JSON = fs.readFileSync(path.join(path.dirname(SRC), "fighters.json"), "utf8");
+fs.writeFileSync(tmp, "const FIGHTERS = " + FIGHTERS_JSON + ";\n" + raw.slice(a, b) + `
 export { CHARACTERS, LADDER, ROLES, COUNTERS, COUNTER_TIERS, DUOS, DUO_BONUS, TIER_TAG_CAP,
   BUDGET, PICKS, AUCTION_BUDGET, byId, roleFit, fittedRating, counterReward, abilityText,
   resolveRung, activeDuos, mulberry32, AUCTION_MIN_BID, AUCTION_OPEN_MS, AUCTION_RESET_MS, AUCTION_MAX_DRY,

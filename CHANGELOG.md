@@ -1,5 +1,12 @@
 # Changelog
 
+## Fighter editor (28 November 2026)
+- New owner-only screen at `/?edit` for changing fighters' ratings, costs, tiers, signature roles, tags and abilities from a phone. It lists changes in words, runs a balance check (300 simulated teams, before and after), and saves with one commit to `main` through GitHub's API using a token kept on the device.
+- After a save it shows when the change is live or that the build failed, and can undo the save.
+- The roster moved from the `CHARACTERS` array in `src/App.jsx` to `src/fighters.json` (one fighter per line). The data is unchanged: every generated page is byte-for-byte identical.
+- `npm run build` now runs `healthcheck.mjs` first, so a roster that breaks the game's rules fails the build and never reaches the live site.
+- The editor is a separate download; players never load it.
+
 ## Blind Draft no longer depends on live pushes alone (21 November 2026)
 - Blind Draft rooms now re-check the room every 3 seconds as a safety net, the way Auction rooms already did. Before, a player whose live update was missed (an opponent joining at once, or a dropped connection) kept a stale screen until they reloaded, and a missed "both locked" meant the match never revealed for them.
 - Room updates are forward-only, so a late copy of the room can't undo newer state on screen.
