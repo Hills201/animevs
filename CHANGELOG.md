@@ -1,5 +1,9 @@
 # Changelog
 
+## Ability names (28 November 2026)
+- 118 fighters shared seven generic ability names ("Ranged Barrage", "Blinding Speed", "Guard Field" and so on). Each now has its own name from the source material, approved by the owner. All 156 ability names are distinct.
+- Names only: every ability keeps its type and numbers, so scores, balance and share links are unchanged.
+
 ## Full review pass (28 November 2026)
 Two independent reviews (game code; guide pages and SEO) plus Lighthouse and axe audits of the live site. Everything below was verified in a browser or against the source.
 

@@ -11,6 +11,7 @@ export const UPDATES = [
     "A rung is never lost when the two scores shown are equal. Scores are compared exactly as displayed.",
     "If the game updates while you have it open, it now offers a reload instead of going blank.",
     "Mirko and Reze had a broken ability that did nothing. Both now have a working one.",
+    "Every fighter's ability now has its own name from their series, such as Kakashi's Copy Ninja and Reiner's Armored Titan. Before, most fighters shared one of seven generic names. The effects are unchanged.",
     "The <a href=\"/guides/ladder\">ladder guide</a> now lists the cheapest counters against every rival squad, and several mistakes in the <a href=\"/guides/counters\">counters</a> and <a href=\"/guides/budget-strategy\">budget</a> guides are corrected.",
     "Pages load faster and work better with screen readers and keyboards.",
   ]],
