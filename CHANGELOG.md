@@ -1,11 +1,18 @@
 # Changelog
 
+## Auction rules moved into the database (28 November 2026)
+- Before, each browser worked out the auction's next state and sent it. A seated player with a modified game could send anything: extra money, a fighter they did not win, a lot closed the instant they bid. Now the browser sends only a move and the database applies the rules (`_auction_step`, `auction_act`).
+- The order of the lots is drawn by the database and kept private. Before, it followed from a seed in the room, so a player could work out every fighter still to come.
+- The clocks are enforced by the database: the reel, the bidding clock and the pause after a sale cannot be cut short.
+- The guest's game checks a fingerprint of the host's fighter list, so two players on different versions of the roster are told to reload.
+- The SQL rules were compared with the game's own rules move for move: 30 full auctions, 4,056 moves (2,296 allowed, 1,760 refused), 19 ending in auto-fill, 0 differences.
+- The pure `auction*` functions in `src/App.jsx` stay as the reference and for the health check. A rule change must now be made in both places.
+
 ## Rooms locked to their two players (28 November 2026)
 - Before, anyone who knew a six-character room code could change that room with the site's public key: mark a player ready, overwrite a team, rewrite an auction. Now each tab holds a random seat key (in `sessionStorage`), the database stores only its hash, and every change goes through a function that checks it. Direct inserts and updates on `rooms` and `auction_rooms` are refused; reading stays open, which live updates need.
 - A locked team is no longer readable in the room row before the reveal. It waits in a private table and both teams are published together once both players have locked. This closes a way to peek at a rival's team in Blind Draft and at their line-up in Auction.
 - A finished auction cannot be changed, and a locked team cannot be swapped.
 - Rolled out in three steps so no match broke: functions added, game switched to them, open write access removed. `supabase-auction.sql` describes the final state.
-- Known limit: the auction's bidding rules run in the browser, so a seated player with a modified game could still write a state the rules would not allow, in their own room only.
 
 ## Ability names (28 November 2026)
 - 118 fighters shared seven generic ability names ("Ranged Barrage", "Blinding Speed", "Guard Field" and so on). Each now has its own name from the source material, approved by the owner. All 156 ability names are distinct.
