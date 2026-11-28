@@ -76,14 +76,20 @@ Versus has two formats and each uses its own table:
 | Blind Draft | `rooms` | `supabase-auction.sql` |
 | Auction | `auction_rooms` | `supabase-auction.sql` |
 
-`supabase-auction.sql` describes both tables as they are deployed: the columns, the access rules (the public can create, read and update a room but not delete one), live updates, and a daily job that removes rooms more than a day old. The live project already has all of it. Run the file in the Supabase SQL Editor only when setting up a new project; it is safe to run again.
+`supabase-auction.sql` describes both tables as they are deployed: the columns, the access rules, the seat-key functions, live updates, and a daily job that removes rooms more than a day old. The live project already has all of it. Run the file in the Supabase SQL Editor only when setting up a new project; it is safe to run again.
 
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` locally in `.env.local` and in Vercel's Environment Variables (see `.env.example`). Without them the Versus screens show "live rooms unavailable".
+
+### Who can change a room
+
+There are no accounts, so a seat is proved with a random secret (a "seat key") the browser tab makes up when it creates or joins a room and keeps in `sessionStorage`. The database stores only a hash of it in `room_seats`, a table the public cannot read. Anyone who knows a room code can read the room, but every change goes through a database function (`blind_create`, `blind_join`, `blind_lock`, `auction_create`, `auction_join`, `auction_commit`, `auction_lock`) that checks the key first. Direct inserts, updates and deletes are refused.
+
+A locked team stays in `room_seats` until both players have locked, then both are published together, so neither player can read the other's line-up early. The auction's bidding rules still run in the browser: a seated player with a modified game could write a state the rules would not allow, but only in their own room.
 
 ### How Auction mode works
 
 - The whole auction is one JSON object in one row. Pure functions (`auction*` in `src/App.jsx`) are the only code that changes it.
-- Every write is a compare-and-set on the row's `version`, so if both players act at the same instant exactly one write lands and the other re-reads.
+- Every write goes through `auction_commit`, a compare-and-set on the row's `version`, so if both players act at the same instant exactly one write lands and the other re-reads.
 - Each player's browser runs its own countdown. When one runs out it asks the database to advance, keyed on the exact state it saw, so a stale attempt does nothing.
 - Each player must keep $1 back for every empty slot, so nobody can be left unable to finish a team.
 

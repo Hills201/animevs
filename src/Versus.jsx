@@ -24,7 +24,6 @@ import {
   auctionFold,
   auctionJoin,
   auctionKey,
-  auctionLock,
   auctionLot,
   auctionMaxBid,
   auctionNew,
@@ -57,6 +56,33 @@ function genRoomCode() {
 }
 
 const ROOM_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+
+// ─── SEAT KEYS ───────────────────────────────────────────────────────────────
+// There are no accounts, so a seat is proved with a secret this tab makes up when
+// it creates or joins a room. The database keeps only a hash of it and refuses any
+// change to a room that does not come with the key of one of its two seats. The
+// key lives in sessionStorage, so a reload keeps the seat and closing the tab gives
+// it up. Reading a room needs no key; that is what lets live updates work.
+const memoryKeys = {};   // used only if sessionStorage is blocked
+function newSeatKey() {
+  const bytes = new Uint8Array(24);
+  (window.crypto || window.msCrypto).getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function seatKey(kind, code) {
+  const name = `animevs:seat-key:${kind}:${code}`;
+  try {
+    let key = sessionStorage.getItem(name);
+    if (!key) { key = newSeatKey(); sessionStorage.setItem(name, key); }
+    return key;
+  } catch (e) { return (memoryKeys[name] = memoryKeys[name] || newSeatKey()); }
+}
+function forgetSeatKey(kind, code) {
+  const name = `animevs:seat-key:${kind}:${code}`;
+  delete memoryKeys[name];
+  try { sessionStorage.removeItem(name); } catch (e) {}
+}
+const NO_SEAT = "This tab no longer holds a seat in that room. Start a new match.";
 
 function PresenceDot({ label, ready }) {
   return (
@@ -181,10 +207,14 @@ function PvpMode() {
   async function createLiveRoom() {
     if (!supabaseConfigured) { setRoomError("Supabase is not configured in this deployment."); return; }
     setRoomError("");
-    const code = genRoomCode();
-    const { error } = await supabase.from("rooms").insert({ code, player_a_ready:false, player_b_ready:false, player_a_team:null, player_b_team:null });
-    if (error) { setRoomError(error.message); return; }
-    enterRoom(code, "a");
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const code = genRoomCode();
+      const { data, error } = await supabase.rpc("blind_create", { p_code: code, p_token: seatKey("blind", code) });
+      if (error) { forgetSeatKey("blind", code); setRoomError(error.message); return; }
+      if (data && data.seat) { enterRoom(code, "a"); return; }
+      forgetSeatKey("blind", code);   // that code was already taken: try another
+    }
+    setRoomError("Couldn't create a room. Please try again.");
   }
 
   // Take a seat locally. The room code goes in the URL so a reload (or a
@@ -206,24 +236,24 @@ function PvpMode() {
     if (error || !data) { setRoomError("Room not found — check the code."); return; }
     const createdAt = data.created_at ? new Date(data.created_at).getTime() : 0;
     if (createdAt && Date.now() - createdAt > ROOM_MAX_AGE_MS) { setRoomError("That room has expired. Create a new room."); return; }
-    // Reload / reconnect: this browser already holds a seat in the room.
-    let saved = null;
-    try { saved = sessionStorage.getItem(`animevs:room-role:${code}`); } catch (e) {}
-    if (saved === "a" || saved === "b") {
-      const lockedCode = saved === "a" ? data.player_a_team : data.player_b_team;
-      const locked = (saved === "a" ? data.player_a_ready : data.player_b_ready) && lockedCode ? decodeTeam(lockedCode) : null;
-      if (locked && locked.team) { setMyTeam(Object.fromEntries(locked.team.map((m) => [m.roleId, m]))); setPvpLocked(true); }
-      enterRoom(code, saved);
-      return;
-    }
-    // Claim the second seat only if it is still empty. The update is conditional,
-    // and we ask for the changed row back: no row means someone else is already
-    // sitting there, so a third player can never slip in as a second "Player B".
-    // The write also gives the host a realtime update before B has locked a team.
-    const { data: claimed, error: joinError } = await supabase.from("rooms").update({ player_b_team: "__JOINED__", player_b_ready: false }).eq("code", code).is("player_b_team", null).select();
+    // The database decides the seat from this tab's key: the seat it already holds
+    // (a reload or reconnect), or seat B if that is still free. Nothing comes back when
+    // both seats belong to other people, so a third player can never get in.
+    const hadKey = (() => { try { return !!sessionStorage.getItem(`animevs:seat-key:blind:${code}`); } catch (e) { return false; } })();
+    const { data: seated, error: joinError } = await supabase.rpc("blind_join", { p_code: code, p_token: seatKey("blind", code) });
     if (joinError) { setRoomError(joinError.message); return; }
-    if (!claimed || !claimed.length) { setRoomError("That room already has two players."); return; }
-    enterRoom(code, "b");
+    if (!seated || !seated.seat) { if (!hadKey) forgetSeatKey("blind", code); setRoomError("That room already has two players."); return; }
+    // Coming back after locking: the locked team is private in the database until both
+    // players have locked, so this tab keeps its own copy to show.
+    const iAmReady = seated.seat === "a" ? seated.room.player_a_ready : seated.room.player_b_ready;
+    if (iAmReady) {
+      let mine = null;
+      try { mine = sessionStorage.getItem(`animevs:room-team:${code}`); } catch (e) {}
+      const locked = mine ? decodeTeam(mine) : null;
+      if (locked && locked.team) setMyTeam(Object.fromEntries(locked.team.map((m) => [m.roleId, m])));
+      setPvpLocked(true);
+    }
+    enterRoom(code, seated.seat);
   }
 
   // On mount: if the URL carries a room code (?room=CODE), join that room.
@@ -272,17 +302,20 @@ function PvpMode() {
     const teamArr = ROLES.map((r) => myTeam[r.id]);
     const code = encodeTeam(teamArr);
     if (!code || !roomCode || !roomRole) return;
-    const fields = roomRole === "a"
-      ? { player_a_team: code, player_a_ready: true }
-      : { player_b_team: code, player_b_ready: true };
-    const { error } = await supabase.from("rooms").update(fields).eq("code", roomCode);
+    // The team is handed to the database, which keeps it to itself and only marks this
+    // seat as ready. Both teams are published together once the other player locks too.
+    const { data, error } = await supabase.rpc("blind_lock", { p_code: roomCode, p_token: seatKey("blind", roomCode), p_team: code });
     if (error) { setRoomError(error.message); setPvpLocked(false); return; }
+    if (!data || !data.room) { setRoomError(NO_SEAT); setPvpLocked(false); return; }
+    try { sessionStorage.setItem(`animevs:room-team:${roomCode}`, code); } catch (e) {}
     setPvpLocked(true);
+    setRoomState((cur) => (cur && JSON.stringify(cur) === JSON.stringify(data.room) ? cur : data.room));
     // Do not reveal here. The realtime effect waits for BOTH ready flags.
   }
 
   function reset() {
-    try { if (roomCode) sessionStorage.removeItem(`animevs:room-role:${roomCode}`); } catch (e) {}
+    try { if (roomCode) { sessionStorage.removeItem(`animevs:room-role:${roomCode}`); sessionStorage.removeItem(`animevs:room-team:${roomCode}`); } } catch (e) {}
+    if (roomCode) forgetSeatKey("blind", roomCode);
     setStage("menu"); setOppTeam(null);
     setMyTeam({}); setCurrent(null); setSpinCount(0); setRerollsUsed(0);
     setRoomCode(""); setRoomRole(null); setRoomState(null); setRoomError(""); setPvpLocked(false);
@@ -567,16 +600,21 @@ function AuctionMode({ onExit }) {
     const live = rowRef.current && !["lobby", "done"].includes(rowRef.current.state.phase);
     if (live && !window.confirm("Leave this auction? You won't be able to rejoin, and your opponent will be left waiting.")) return;
     try { if (code) { sessionStorage.removeItem(`animevs:auction-role:${code}`); sessionStorage.removeItem(`animevs:auction-team:${code}:${me}`); } } catch (e) {}
+    if (code) forgetSeatKey("auction", code);
     try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {}
     rowRef.current = null;
     setRow(null); setCode(""); setMe(null); setPlaced({}); setErr(""); setOnline(null);
   }
   async function createRoom() {
     if (!supabaseConfigured) { setErr("Supabase is not configured in this deployment."); return; }
-    const c = genRoomCode();
-    const { data, error } = await supabase.from("auction_rooms").insert({ code: c, state: auctionNew((Math.random() * 1e9) | 0), version: 0 }).select().single();
-    if (error) { setErr(error.message.includes("auction_rooms") ? "The auction table hasn't been created yet — run the SQL in supabase-auction.sql." : error.message); return; }
-    enter(c, "a", data);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const c = genRoomCode();
+      const { data, error } = await supabase.rpc("auction_create", { p_code: c, p_token: seatKey("auction", c), p_state: auctionNew((Math.random() * 1e9) | 0) });
+      if (error) { forgetSeatKey("auction", c); setErr(/auction_create|auction_rooms/.test(error.message) ? "The auction database isn't set up yet. Run the SQL in supabase-auction.sql." : error.message); return; }
+      if (data && data.seat) { enter(c, "a", data.room); return; }
+      forgetSeatKey("auction", c);   // that code was already taken: try another
+    }
+    setErr("Couldn't create a room. Please try again.");
   }
   async function joinRoom(raw, attempt = 0) {
     if (!supabaseConfigured) { setErr("Supabase is not configured in this deployment."); return; }
@@ -586,15 +624,15 @@ function AuctionMode({ onExit }) {
     if (error || !data) { setErr("Auction room not found — check the code."); return; }
     const made = data.created_at ? new Date(data.created_at).getTime() : 0;
     if (made && Date.now() - made > ROOM_MAX_AGE_MS) { setErr("That room has expired. Create a new one."); return; }
-    let saved = null;
-    try { saved = sessionStorage.getItem(`animevs:auction-role:${c}`); } catch (e) {}
-    if (saved === "a" || saved === "b") { enter(c, saved, data); return; } // reload / reconnect
-    const next = auctionJoin(data.state);
-    if (!next) { setErr("That room already has two players."); return; }
-    const { data: upd, error: e2 } = await supabase.from("auction_rooms").update({ state: next, version: data.version + 1 }).eq("code", c).eq("version", data.version).select();
+    // The database decides the seat from this tab's key: the seat it already holds (a
+    // reload or reconnect), or seat B while the lobby still has one free.
+    const hadKey = (() => { try { return !!sessionStorage.getItem(`animevs:seat-key:auction:${c}`); } catch (e) { return false; } })();
+    const next = auctionJoin(data.state) || data.state;
+    const { data: seated, error: e2 } = await supabase.rpc("auction_join", { p_code: c, p_token: seatKey("auction", c), p_version: data.version, p_state: next });
     if (e2) { setErr(e2.message); return; }
-    if (!upd || !upd.length) { if (attempt < 3) return joinRoom(raw, attempt + 1); setErr("Couldn't take the seat — try again."); return; }
-    enter(c, "b", upd[0]);
+    if (seated && seated.stale) { if (attempt < 3) return joinRoom(raw, attempt + 1); setErr("Couldn't take the seat. Try again."); return; }
+    if (!seated || !seated.seat) { if (!hadKey) forgetSeatKey("auction", c); setErr("That room already has two players."); return; }
+    enter(c, seated.seat, seated.room);
   }
   React.useEffect(() => {
     try {
@@ -630,11 +668,13 @@ function AuctionMode({ onExit }) {
       if (!cur) return false;
       const next = fn(cur.state);
       if (!next) return false;
-      const { data, error } = await supabase.from("auction_rooms").update({ state: next, version: cur.version + 1 }).eq("code", cur.code).eq("version", cur.version).select();
+      const { data, error } = await supabase.rpc("auction_commit", { p_code: cur.code, p_token: seatKey("auction", cur.code), p_version: cur.version, p_state: next });
       if (error) { setErr(error.message); return false; }
-      if (data && data.length) { rowRef.current = data[0]; setRow(data[0]); return true; }
-      const { data: fresh } = await supabase.from("auction_rooms").select("*").eq("code", cur.code).single();
-      if (fresh && fresh.version > cur.version) { rowRef.current = fresh; setRow(fresh); }
+      if (!data) { setErr(NO_SEAT); return false; }                       // not one of this room's two seats
+      const fresh = data.room;
+      if (!data.stale) { rowRef.current = fresh; setRow(fresh); return true; }
+      // someone else's change landed first: take the newer room and let fn decide again
+      if (fresh && fresh.version > cur.version) { rowRef.current = fresh; setRow(fresh); } else return false;
     }
     return false;
   }
@@ -716,7 +756,13 @@ function AuctionMode({ onExit }) {
     const arr = ROLES.map((r) => myTeam[r.id]);
     if (arr.some((m) => !m)) return;
     const c = encodeTeam(arr);
-    if (c) await commit((f) => auctionLock(f, me, c));
+    if (!c) return;
+    // The line-up is handed to the database, which keeps it private and only marks this
+    // seat as locked. Both line-ups are published together when the rival locks too.
+    const { data, error } = await supabase.rpc("auction_lock", { p_code: code, p_token: seatKey("auction", code), p_team: c });
+    if (error) { setErr(error.message); return; }
+    if (!data || !data.room) { setErr(NO_SEAT); return; }
+    rowRef.current = data.room; setRow(data.room);
   }
   function inviteLink() {
     try { return `${window.location.origin}/?room=${code}&m=auction`; } catch (e) { return code; }
@@ -852,6 +898,7 @@ function AuctionMode({ onExit }) {
   const lot = s.phase === "lock" ? null : auctionLot(s);
   const lotVisible = !!lot && (s.phase !== "spin" || reelDone === key);
   const live = s.phase === "bid";
+  const iLocked = !!((s.locked && s.locked[me]) || s.teams[me]);
   const myMax = auctionMaxBid(s, me);
   const mustPlace = !!pendingChar && s.phase !== "lock";
   const iLead = s.hiBy === me, theyLead = s.hiBy === other;
@@ -885,7 +932,7 @@ function AuctionMode({ onExit }) {
           <div>
             <div className="a" style={{ fontSize: 28, color: AUCTION_GOLD }}>AUCTION OVER</div>
             <div className="c" style={{ fontSize: 13, color: "#a8a29e", marginTop: 6 }}>
-              {pendingChar ? "Place your last fighters, then lock in." : allPlaced ? (s.teams[me] ? "Locked. Waiting for your rival…" : "Every role is set — lock in your team.") : "Place your fighters, then lock in."}
+              {pendingChar ? "Place your last fighters, then lock in." : allPlaced ? (iLocked ? "Locked. Waiting for your rival…" : "Every role is set — lock in your team.") : "Place your fighters, then lock in."}
             </div>
           </div>
         ) : lotVisible ? (
@@ -1019,7 +1066,7 @@ function AuctionMode({ onExit }) {
       <SpinStage
         title="Auction" subtitle="Win a fighter, then slot them into a role." accent="#a855f7" quickPlace={false}
         team={myTeam} activeChar={pendingChar} onPlace={placeInto}
-        allFilled={allPlaced && s.phase === "lock"} onClimb={lockIn} lockedIn={!!s.teams[me]}
+        allFilled={allPlaced && s.phase === "lock"} onClimb={lockIn} lockedIn={iLocked}
         reelArea={reelArea} belowReel={belowReel}
         filledCount={filled}
         footNote={`Roles filled: ${filled}/${ROLES.length} · Bought: ${mine.won.length}/${PICKS}`}
