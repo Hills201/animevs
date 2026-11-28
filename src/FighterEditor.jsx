@@ -322,7 +322,10 @@ export default function FighterEditor() {
   const doSave = async () => {
     const previous = base;
     const summary = changedIds.map((id) => `${draft[id].name}: ${describeChange(base.find((x) => x.id === id), draft[id]).join(", ")}`);
-    const title = note.trim() || (changedIds.length === 1 ? `Fighter edit: ${summary[0]}`.slice(0, 72) : `Fighter edit: ${changedIds.length} fighters`);
+    // A commit title should fit on one line (72 characters). Use the most detail that fits
+    // whole: the change itself, else the names, else a count. The body always has everything.
+    const names = changedIds.map((id) => draft[id].name).join(", ");
+    const title = note.trim() || [`Fighter edit: ${summary.join("; ")}`, `Fighter edit: ${names}`, `Fighter edit: ${changedIds.length} fighters`].find((t) => t.length <= 72);
     setSave({ state: "saving" });
     try {
       const res = await put(edited, `${title}\n\n${summary.join("\n")}\n\nSaved from the fighter editor.`, sha);

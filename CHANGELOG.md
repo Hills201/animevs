@@ -6,6 +6,7 @@
 - The roster moved from the `CHARACTERS` array in `src/App.jsx` to `src/fighters.json` (one fighter per line). The data is unchanged: every generated page is byte-for-byte identical.
 - `npm run build` now runs `healthcheck.mjs` first, so a roster that breaks the game's rules fails the build and never reaches the live site.
 - The editor is a separate download; players never load it.
+- Commit titles from the editor use the most detail that fits on one line (the change, else the fighter names, else a count) and are never cut mid-sentence. The full change is always in the commit body.
 
 ## Blind Draft no longer depends on live pushes alone (21 November 2026)
 - Blind Draft rooms now re-check the room every 3 seconds as a safety net, the way Auction rooms already did. Before, a player whose live update was missed (an opponent joining at once, or a dropped connection) kept a stale screen until they reloaded, and a missed "both locked" meant the match never revealed for them.
