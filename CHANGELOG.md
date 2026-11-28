@@ -1,5 +1,12 @@
 # Changelog
 
+## Rooms locked to their two players (28 November 2026)
+- Before, anyone who knew a six-character room code could change that room with the site's public key: mark a player ready, overwrite a team, rewrite an auction. Now each tab holds a random seat key (in `sessionStorage`), the database stores only its hash, and every change goes through a function that checks it. Direct inserts and updates on `rooms` and `auction_rooms` are refused; reading stays open, which live updates need.
+- A locked team is no longer readable in the room row before the reveal. It waits in a private table and both teams are published together once both players have locked. This closes a way to peek at a rival's team in Blind Draft and at their line-up in Auction.
+- A finished auction cannot be changed, and a locked team cannot be swapped.
+- Rolled out in three steps so no match broke: functions added, game switched to them, open write access removed. `supabase-auction.sql` describes the final state.
+- Known limit: the auction's bidding rules run in the browser, so a seated player with a modified game could still write a state the rules would not allow, in their own room only.
+
 ## Ability names (28 November 2026)
 - 118 fighters shared seven generic ability names ("Ranged Barrage", "Blinding Speed", "Guard Field" and so on). Each now has its own name from the source material, approved by the owner. All 156 ability names are distinct.
 - Names only: every ability keeps its type and numbers, so scores, balance and share links are unchanged.

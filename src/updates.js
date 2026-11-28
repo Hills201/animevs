@@ -14,6 +14,7 @@ export const UPDATES = [
     "Every fighter's ability now has its own name from their series, such as Kakashi's Copy Ninja and Reiner's Armored Titan. Before, most fighters shared one of seven generic names. The effects are unchanged.",
     "The <a href=\"/guides/ladder\">ladder guide</a> now lists the cheapest counters against every rival squad, and several mistakes in the <a href=\"/guides/counters\">counters</a> and <a href=\"/guides/budget-strategy\">budget</a> guides are corrected.",
     "Pages load faster and work better with screen readers and keyboards.",
+    "Versus rooms are now locked to their two players. Nobody else can change a room, and your locked team stays hidden from your rival until you have both locked in.",
   ]],
   ["21 November 2026", "Fixes, zoom and a steadier Daily", [
     "Four new guides: <a href=\"/guides/first-run\">a full run worked through step by step</a>, <a href=\"/guides/common-mistakes\">six mistakes that end runs early</a>, <a href=\"/guides/daily-strategy\">Daily puzzle strategy with the best opening guesses</a> and <a href=\"/guides/design-notes\">design notes</a> on why the rules are what they are.",

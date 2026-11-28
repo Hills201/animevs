@@ -570,11 +570,11 @@ shell({
 <li>Your Daily puzzle progress and streak.</li>
 <li>Your record from Spin and Draft runs: rank, XP, best rung and run counts.</li>
 <li>When the Ko-fi support message was last shown, so it does not appear too often.</li>
-<li>While you are in a live room, which seat you hold and which fighters you have placed, so a page reload does not lose your place.</li>
+<li>While you are in a live room, which seat you hold and which fighters you have placed, so a page reload does not lose your place. The seat is held with a random key made up by your browser tab; it is sent to the room database only to prove the seat is yours, and it says nothing about you.</li>
 </ul>
 <p>You can clear all of this at any time from your browser's site-data settings.</p>
 <h2>Live Versus rooms</h2>
-<p>When you create or join a live room, the game stores a room record in a hosted database (Supabase). It contains a six-character room code, the state of the game (which fighters were bid on, the prices, the locked teams) and a timestamp. It contains no names, emails or other personal information. Rooms are intended to be short-lived and are removed periodically.</p>
+<p>When you create or join a live room, the game stores a room record in a hosted database (Supabase). It contains a six-character room code, the state of the game (which fighters were bid on, the prices, the locked teams) and a timestamp. Alongside it the database keeps a scrambled copy (a hash) of each player's random seat key, so that only the two players can change the room. None of this contains names, emails or other personal information. Rooms are intended to be short-lived and are removed periodically.</p>
 <h2>Analytics</h2>
 <p>We use Vercel Web Analytics and Vercel Speed Insights to understand how many people visit and how fast the site loads. These collect aggregated page-view and performance information such as the page visited, referrer, country, browser and device type. They are designed not to use cookies or to track individuals across sites.</p>
 <h2>The feedback form</h2>
