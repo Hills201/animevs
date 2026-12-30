@@ -35,6 +35,7 @@ const COPY = {
 
 export default function SupportPopup({ variant = "run" }) {
   const c = COPY[variant] || COPY.run;
+  const panel = React.useRef(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -57,15 +58,32 @@ export default function SupportPopup({ variant = "run" }) {
 
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (e) => { if (e.key === "Escape") close(false); };
+    const previous = document.activeElement;
+    const controls = panel.current.querySelectorAll("button, a[href]");
+    const first = controls[0], last = controls[controls.length-1];
+    first.focus({preventScroll:true});
+    const onKey = (e) => {
+      if (e.key === "Escape") close(false);
+      if (e.key !== "Tab") return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (previous?.isConnected) previous.focus({preventScroll:true});
+    };
   }, [open]);
 
   if (!open) return null;
   return (
     <div onClick={() => close(false)} style={{ position:"fixed", inset:0, zIndex:80, display:"flex", alignItems:"center", justifyContent:"center", padding:16, background:"rgba(5,5,8,0.72)", backdropFilter:"blur(4px)" }}>
-      <div role="dialog" aria-modal="true" aria-label="Support animeVS" onClick={(e) => e.stopPropagation()} className="slam"
+      <div ref={panel} role="dialog" aria-modal="true" aria-label="Support animeVS" onClick={(e) => e.stopPropagation()} className="slam"
         style={{ position:"relative", width:"100%", maxWidth:380, boxSizing:"border-box", textAlign:"center", borderRadius:16, padding:"28px 22px 20px",
           border:"1px solid rgba(255,45,53,0.4)", background:"linear-gradient(160deg,#1f1013,#0b0c10 65%)", boxShadow:"0 24px 70px -20px rgba(255,45,53,0.45)" }}>
         <button onClick={() => close(false)} aria-label="Close" style={{ position:"absolute", top:8, right:10, width:32, height:32, border:"none", background:"transparent", color:"#948e89", fontSize:22, cursor:"pointer" }}>×</button>

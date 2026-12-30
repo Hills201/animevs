@@ -46,6 +46,7 @@ function GuessRow({ guess, answer, index }) {
           <span className="c" style={{ fontSize:11, fontWeight:700, lineHeight:1.15, color:"#f5f5f4",
             overflow:"hidden", display:"-webkit-box", WebkitLineClamp:2, WebkitBoxOrient:"vertical" }}>
             {c.value}
+            {c.state === "hit" ? " ✓" : c.state === "miss" ? " ×" : ""}
           </span>
           {(c.state === "up" || c.state === "down") && (
             <span className="a" style={{ fontSize:13, color:NEAR, lineHeight:1 }}>
@@ -249,7 +250,7 @@ export default function DailyGame({ characters }) {
 
       {!done && (
         <p className="c" style={{ fontSize:12, color:"#948e89", margin:"0 0 14px", lineHeight:1.5 }}>
-          Green means exact. Grey means no. On <b style={{ color:"#a8a29e" }}>Debut</b>, ▲ means the answer's anime
+          ✓ means exact. × means no. On <b style={{ color:"#a8a29e" }}>Debut</b>, ▲ means the answer's anime
           is newer than your guess. Hair is always the character's <b style={{ color:"#a8a29e" }}>debut form</b>.
         </p>
       )}
