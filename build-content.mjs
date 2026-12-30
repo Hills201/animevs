@@ -38,14 +38,14 @@ const tmp = path.join(os.tmpdir(), `animevs-content-${Date.now()}.mjs`);
 // The roster is its own JSON file; the sliced logic expects it as FIGHTERS.
 const FIGHTERS_JSON = fs.readFileSync(path.join(path.dirname(SRC), "fighters.json"), "utf8");
 fs.writeFileSync(tmp, "const FIGHTERS = " + FIGHTERS_JSON + ";\n" + raw.slice(a, b) + `
-export { CHARACTERS, LADDER, ROLES, COUNTERS, COUNTER_TIERS, DUOS, DUO_BONUS, TIER_TAG_CAP,
+export { CHARACTERS, LADDER, ROLES, COUNTERS, COUNTER_TIERS, DUOS, DUO_BONUS, TIER_TAG_CAP, seatRating,
   BUDGET, PICKS, AUCTION_BUDGET, byId, roleFit, fittedRating, counterReward, abilityText,
   resolveRung, activeDuos, mulberry32, AUCTION_MIN_BID, AUCTION_OPEN_MS, AUCTION_RESET_MS, AUCTION_MAX_DRY,
   auctionNew, auctionJoin, auctionStart, auctionOpen, auctionBid, auctionFold, auctionExpire, auctionNext,
   auctionMaxBid, auctionOrder, resolvePvP, COMBOS, COMBO_BASE, COMBO_STEP, COMBO_MAX };`);
 const G = await import(pathToFileURL(tmp).href);
 fs.unlinkSync(tmp);
-const { CHARACTERS, LADDER, ROLES, COUNTERS, COUNTER_TIERS, DUOS, DUO_BONUS, TIER_TAG_CAP,
+const { CHARACTERS, LADDER, ROLES, COUNTERS, COUNTER_TIERS, DUOS, DUO_BONUS, TIER_TAG_CAP, seatRating,
         BUDGET, PICKS, AUCTION_BUDGET, byId, roleFit, fittedRating, counterReward, abilityText,
         resolveRung, activeDuos, mulberry32, AUCTION_MIN_BID, AUCTION_OPEN_MS, AUCTION_RESET_MS, AUCTION_MAX_DRY,
         auctionNew, auctionJoin, auctionStart, auctionOpen, auctionBid, auctionFold, auctionExpire, auctionNext,
@@ -297,7 +297,7 @@ ${table(["Role", "What it is", "Tags it wants"], ROLES.map((r) => [`<b>${esc(r.n
 <h2>Daily puzzle</h2>
 <p>Each day has one mystery character, the same for everyone. You have seven guesses. After each guess you see how it compares to the answer across six clue columns (green for a match and grey for a difference; the Debut clue shows an amber arrow pointing towards the answer's year when it is wrong), so you can narrow it down. Your streak is saved in your browser.</p>
 <h2>The ladder</h2>
-<p>In Spin and Draft your finished team climbs a ladder of ten opponent teams, each a hand-picked squad from one anime and each boosted at least as much as the one before. You keep climbing until you lose a fight or clear all ten. The full list, with the cheapest counters against each squad, is in the <a href="/guides/ladder">ladder guide</a>.</p>
+<p>In Spin and Draft your finished team climbs a ladder of ten opponent teams, each a hand-picked squad from one anime and each tuned separately. You keep climbing until you lose a fight or clear all ten. The full list, with the cheapest counters against each squad, is in the <a href="/guides/ladder">ladder guide</a>.</p>
 <p><a class="cta" href="/">Start playing</a></p>
 ${adUnit()}`,
 });
@@ -312,7 +312,12 @@ const exBest = exRoles.reduce((m, x) => (x.total > m.total ? x : m));
 const exWorst = exRoles.reduce((m, x) => (x.total < m.total ? x : m));
 const abilityKinds = [
   ["Role synergy", "A bonus to the fighter's own rating when placed in one specific role named on their ability, for example +5 as Tank."],
-  ["Clutch", "A bonus that only applies on rungs 6 to 10 of the solo ladder. It does nothing in Versus, which has no rung number."],
+  ["Clutch", "Full bonus on solo rungs 6–10. Versus awards half the bonus, rounded up."],
+  ["Copy", "Borrows the gap to your highest base rating, up to the listed cap."],
+  ["Seal", "Disables the strongest enemy neighbour buff. Equal buffs are resolved in role order."],
+  ["Reflect", "Transfers half of the strongest opposing Energy or Aura counter to you, rounded up. Immunity then checks the remaining counters."],
+  ["Burst", "Gain the listed bonus against a higher base rating. Lose four points otherwise."],
+  ["Giant hunter", "Earn a bonus for each opposing giant, up to two."],
   ["Overwhelm", "A bonus that applies only if this fighter has the highest base rating on your team."],
   ["Underdog", "The reverse: a bonus that applies only if this fighter has the lowest base rating on your team. It makes a cheap fighter worth more than their rating says."],
   ["Series bond", "A bonus for each teammate from the same anime, counting up to two of them. On the solo ladder it is yours alone, like duo synergy."],
@@ -320,7 +325,7 @@ const abilityKinds = [
   ["Specialist", "A bonus that applies only if this is the one fighter on your team with a named tag. A second fighter with that tag switches it off."],
   ["Hunter", "A bonus against any opponent team that has two or more fighters with a named tag, for example +8 against teams with 2+ giant."],
   ["Catalyst", "Counts twice toward one team combo (see below), so the combo needs one fighter fewer."],
-  ["Adaptable", "Guarantees at least a Good fit bonus (+5) even when none of the fighter's tags match the role."],
+  ["Adaptable", "Guarantees at least +10 from placement even when none of the fighter's tags match the role."],
   ["Aura buff", "Gives a bonus to the fighters in the roles on either side of this one. Roles are ordered Captain, Vice-Captain, Tank, Damage, Support, Support II, Healer, so seating matters."],
   ["Tag projection", "Counts as an extra copy of a tag, for counter calculations only. It never changes the fighter's real tags or role fit."],
   ["Counter immunity", "Cancels the single strongest counter bonus the opponent would otherwise earn against you."],
@@ -359,7 +364,7 @@ ${table(["Ability type", "What it does"], abilityKinds.map(([a, d]) => [`<b>${a}
 ${table(["Combo", "Tag", "Fighters needed", "Fighters with the tag"], COMBOS.map((k) => [`<b>${esc(k.name)}</b>`, tagChip(k.tag), String(k.need), String(CHARACTERS.filter((c) => c.tags.includes(k.tag)).length)]), ["", "", "n", "n"])}
 <p>Several combos can pay at once, and a fighter counts toward every combo their tags belong to. While you build, the board shows which combos are on and which are one fighter short. Like duo synergy, combos are yours alone on the solo ladder; in Versus both teams earn them.</p>
 <h2>8. The ladder boost</h2>
-<p>On the solo ladder, each opponent team's base score is multiplied by a boost that rises from <b>${Math.min(...LADDER.map((l) => l.boost))}</b> on rung 1 to <b>${Math.max(...LADDER.map((l) => l.boost))}</b> on rungs 9 and 10. This is what makes later rungs harder. Your team is never multiplied.</p>
+<p>On the solo ladder, each opponent team's base score is multiplied by a team-specific factor ranging from <b>${Math.min(...LADDER.map((l) => l.boost))}</b> on rung 1 to <b>${Math.max(...LADDER.map((l) => l.boost))}</b> on rung 10. Stronger squads may need a smaller factor than their predecessors. Your team is never multiplied.</p>
 <h2>9. The result</h2>
 <p>Your total is the sum of every fighter's rating, fit and ability bonuses, plus any counter, synergy and combo bonus. The higher total wins. In Versus both teams are scored the same way against each other with no boost.</p>
 <p>Next: <a href="/guides/counters">the tag counter web</a> or the <a href="/guides/ladder">ladder guide</a>.</p>
@@ -435,9 +440,9 @@ shell({
   title: `The ${LADDER.length}-rung ladder`, description: "Every opponent on the animeVS ladder: all ten squads, their fighters and tags, the boost each gets, and the cheapest counters against each one.",
   body: `${crumbs(["/", "Home"], ["/guides", "Guides"], [null, "Ladder"])}
 <h1>The 10-rung ladder</h1>
-<p class="lede">In Spin and Draft, your team climbs ten opponent teams in a fixed order. Each is a hand-picked squad of seven well-known fighters from a single anime, and each is boosted at least as much as the one before. You keep climbing until you lose a fight or clear the top.</p>
+<p class="lede">In Spin and Draft, your team climbs ten opponent teams in a fixed order. Each is a hand-picked squad of seven well-known fighters from a single anime, and each has its own multiplier. You keep climbing until you lose a fight or clear the top.</p>
 <p>The ladder is hard on purpose. In testing, random teams that fit the budget stall around the middle and almost none clear all ten; the measured figures are in <a href="/guides/common-mistakes">Six mistakes that end runs early</a>. A team built carefully inside the ${BUDGET}-credit Draft budget can clear every rung, so the top is reachable but earned.</p>
-<div class="box gold"><b>How opponents are scored:</b> each rival fighter is scored in their own best role, even when two of them want the same one. You have to fill seven different roles; they do not. The squad's base score is then multiplied by the rung's boost (shown below), and its clutch abilities switch on from rung 6 just as yours do. Ladder squads do not earn duo synergy, but you do. Your team is never multiplied.</div>
+<div class="box gold"><b>How opponents are scored:</b> the rival fills seven distinct roles, maximising total placement points. The squad's base score is then multiplied by the rung's boost (shown below), and its clutch abilities switch on from rung 6 just as yours do. Ladder squads do not earn duo synergy, but you do. Your team is never multiplied.</div>
 ${table(["Rung", "Opponent", "Anime", "Boost"], LADDER.map((r) => [String(r.rung), `<a href="#rung-${r.rung}">${esc(r.title)}</a>`, esc(r.universe), String(r.boost)]), ["n", "", "", "n"])}
 ${adUnit()}
 ${rungHtml}
@@ -643,17 +648,9 @@ ${faq.map(([q, an]) => `<h3>${esc(q)}</h3><p>${esc(an)}</p>`).join("")}`,
 // ════════════════════════════════════════════════════════════════════════════
 // SHARED ANALYSIS HELPERS (used by the tier list, synergy and auction guides)
 // ════════════════════════════════════════════════════════════════════════════
-// A fighter's rating in a role, including the role-dependent abilities (adaptable,
-// role synergy). Mirrors fittedRatingWithAbility in src/App.jsx.
-function fitIn(c, rid) {
-  const rf = roleFit(c, rid);
-  let bonus = rf.bonus;
-  const ab = c.ability || {};
-  if (ab.type === "adaptable" && bonus < 5) bonus = rf.signature ? bonus + 5 : 5;
-  let r = c.rating + bonus;
-  if (ab.type === "role_synergy" && ab.role === rid) r += ab.x || 0;
-  return r;
-}
+// Use exactly the same seat values as the game.
+const fitIn = seatRating;
+
 const ROLE_IDS = ROLES.map((r) => r.id);
 const PERMS = (() => {
   const out = [];
@@ -729,7 +726,7 @@ ${adUnit()}
 <p>These fighters have the biggest gap between their best and worst role. Misplace them and you throw away more points than anyone else.</p>
 ${table(["Fighter", "Best role score", "Worst role score", "Swing"], bigSwing.map((x) => [`<b>${esc(x.c.name)}</b><br><span class="muted small">best as ${esc(roleName(x.c.role))}</span>`, String(x.best), String(x.worst), `+${x.best - x.worst}`]), ["", "n", "n", "n"])}
 <h2>Clutch picks for rungs 6 to 10</h2>
-<p>Clutch abilities add rating only on the hard half of the ladder (rungs 6 to 10), which is exactly where most runs end. If your team keeps falling at Cursed Elite or Soul Society, these are the fighters to look for.</p>
+<p>Clutch abilities give the full bonus on rungs 6 to 10 and half, rounded up, in Versus. If your team keeps falling at Cursed Elite or Soul Society, these are the fighters to look for.</p>
 ${table(["Fighter", "Tier", "Rating", "Clutch bonus", "Cost"], clutch.map((c) => [`<b>${esc(c.name)}</b><br><span class="muted small">${esc(c.ability.name)}</span>`, tierBadge(c.tier), String(c.rating), `+${c.ability.x || 0}`, String(c.cost)]), ["", "", "n", "n", "n"])}
 ${overwhelm.length ? `<p>A different kind of power spike: <b>overwhelm</b> abilities pay out only if that fighter is the highest-rated member of your team. ${overwhelm.length} fighters have one (${nameList(overwhelm.slice(0, 6))}${overwhelm.length > 6 ? " and others" : ""}), so they shine as the star of a budget team and do nothing beside a stronger captain.</p>` : ""}
 <h2>Every tier at a glance</h2>
@@ -1172,7 +1169,7 @@ ${table(["Opening guess", "Anime", "Fighters still possible, on average"], worst
 <h2>Why ladder squads earn no synergy</h2>
 <p>On the ladder, synergy is the player's bonus only. The rival squads are well-known teams from their series, so they are full of famous pairs. If they collected synergy too, the squads with the most pairs would gain the most, and those are the late ones, which are already the hardest. Meanwhile several early and middle rungs would gain nothing at all. In Versus both sides are players who drafted for it, so both sides get it.</p>
 <h2>Rivals get fair seats</h2>
-<p>Rival squads are placed in the roles that suit them best, using the same role-fit numbers you play under, so they earn their role bonuses too. There is one difference: each rival fighter takes their own best role even when two want the same one, where a player must fill seven different seats.</p>
+<p>Rival squads are placed in the roles that suit them best, using the same role-fit numbers you play under, so they earn their role bonuses too. Each side uses all seven roles exactly once.</p>
 ${adUnit()}
 <h2>A signature role is always a perfect fit</h2>
 <p>This one was a correction. Role fit is counted from tags, and for a time a fighter's signature role only added its +10 on top of whatever the tags said. The result was that 56 of the 156 fighters at the time were merely a good fit, or no fit at all, in the one role named as their best. That read as a mistake to anyone looking at it, so the rule changed: a signature role now always counts as a perfect fit, whatever the tags say.</p>

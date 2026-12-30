@@ -13,8 +13,8 @@
 // This whole file is code-split, so players never download it.
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import {
-  ABILITY_TYPE_LIST, ALL_TAGS, BUDGET, CHARACTERS, LADDER, PICKS, ROLES, TIER_TAG_CAP,
-  Tag, TierBadge, abilityText, mulberry32, resolveRung, roleFit,
+  ABILITY_TYPE_LIST, ALL_TAGS, COUNTERS, BUDGET, CHARACTERS, LADDER, PICKS, ROLES, TIER_TAG_CAP,
+  Tag, TierBadge, abilityText, mulberry32, resolveRung, seatRating,
 } from "./App.jsx";
 
 const REPO = { owner: "Hills201", name: "animevs", branch: "main", path: "src/fighters.json" };
@@ -25,14 +25,18 @@ const TIERS = ["SS", "S", "A", "B", "C"];
 const UNIVERSES = [...new Set(LADDER.map((r) => r.universe))];
 // Which extra fields each ability type needs.
 const ABILITY_FIELDS = {
+  copy:["x"], seal:[], reflect:[], burst:["x"], giant_hunter:["x"],
   role_synergy: ["x", "role"], counter_immune: [], tag_projection: ["tag"], rival_bonus: ["x", "universe"],
   adaptable: [], clutch: ["x"], aura_buff: ["x"], overwhelm: ["x"],
   underdog: ["x"], series_bond: ["x"], lone_wolf: ["x"], specialist: ["x", "tag", "own"], hunter: ["x", "tag"], catalyst: ["tag", "own"],
 };
 const ABILITY_LABEL = {
+  copy:"Copy: borrow base rating up to a cap", seal:"Seal: suppress the strongest enemy neighbour buff",
+  reflect:"Reflect: return half the strongest Energy or Aura counter", burst:"Burst: bonus against a stronger fighter, otherwise −4",
+  giant_hunter:"Giant hunter: bonus per giant, capped at two",
   role_synergy: "Role synergy: extra rating in one role", counter_immune: "Counter immune: blocks the strongest enemy counter",
   tag_projection: "Tag projection: counts as a tag for counters", rival_bonus: "Rival bonus: team bonus against one ladder squad",
-  adaptable: "Adaptable: at least a Good Fit anywhere", clutch: "Clutch: extra rating on rungs 6 to 10",
+  adaptable: "Adaptable: minimum +10 fit", clutch: "Clutch: full on rungs 6–10, half rounded up in Versus",
   aura_buff: "Aura buff: lifts the roles next to them", overwhelm: "Overwhelm: bonus if the team's highest-rated",
   underdog: "Underdog: bonus if the team's lowest-rated", series_bond: "Series bond: bonus per teammate from their series (up to 2)",
   lone_wolf: "Lone wolf: bonus if nobody else is from their series", specialist: "Specialist: bonus if the team's only fighter with a tag",
@@ -64,6 +68,7 @@ export function fighterProblems(f) {
     if (need.includes("x") && (!Number.isInteger(ab.x) || ab.x < 1 || ab.x > 40)) out.push("The ability's bonus must be a whole number from 1 to 40.");
     if (need.includes("role") && !ROLES.some((r) => r.id === ab.role)) out.push("Pick the role this ability applies to.");
     if (need.includes("tag") && !ALL_TAGS.includes(ab.tag)) out.push("Pick the tag this ability uses.");
+    if (ab.type === "tag_projection" && !COUNTERS.some(edge=>edge.win===ab.tag)) out.push("Choose a tag that wins a counter.");
     if (need.includes("own") && !f.tags.includes(ab.tag)) out.push(`This ability names "${ab.tag}", so the fighter needs that tag too.`);
     if (need.includes("universe") && !UNIVERSES.includes(ab.universe)) out.push("Pick the ladder squad this ability targets.");
   }
@@ -111,11 +116,7 @@ function withRoster(roster, fn) {
     CHARACTERS.forEach((c, i) => { for (const k of Object.keys(c)) delete c[k]; Object.assign(c, saved[i]); });
   }
 }
-const fitIn = (c, rid) => {
-  const rf = roleFit(c, rid); let bonus = rf.bonus; const ab = c.ability || {};
-  if (ab.type === "adaptable" && bonus < 5) bonus = rf.signature ? bonus + 5 : 5;
-  return c.rating + bonus + (ab.type === "role_synergy" && ab.role === rid ? ab.x || 0 : 0);
-};
+const fitIn = seatRating;
 // Best one-to-one seating for seven fighters (every fighter in a different role).
 function bestSeating(chars) {
   const n = ROLES.length, best = new Array(1 << n).fill(-1), pick = new Array(1 << n).fill(-1);

@@ -5,6 +5,12 @@
 // Each entry: [date, title, [items]]. Items may contain simple HTML (<a>, <b>);
 // the home screen strips the tags and shows plain text.
 export const UPDATES = [
+  ["30 December 2026", "Seven roles for both sides", [
+    "Ladder rivals now fill every role once. We retuned all ten opponents and kept the mixed roster and 50-credit draft.",
+    "Counter immunity now works even when only one side has it. Clutch grants half its bonus in Versus, rounded up.",
+    "New ability effects include copying rating, suppressing a neighbour buff and reflecting a counter. Selected fighters now show their form alongside their name.",
+    "Revised prices apply to future picks. Fighters already chosen in a saved draft keep their original price."
+  ]],
   ["28 November 2026", "Sharper tags, team combos and new abilities", [
     "Every fighter now carries only the few tags that define them, so where you seat them and who you pair them with matters more.",
     "New team combos: stack fighters who share a tag, such as four element fighters for Elemental Storm, and your team earns a named bonus. There are 15 to find.",

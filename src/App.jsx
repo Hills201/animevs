@@ -32,20 +32,20 @@ const ALL_TAGS = ["melee","range","mobility","barrier","element","giant","aura",
 // role fit, counters and combos are real choices.
 const TIER_TAG_CAP = { SS:5, S:5, A:4, B:4, C:3 };
 const tagCapFor = (tier) => TIER_TAG_CAP[tier] || 4;
-const ABILITY_TYPE_LIST = ["role_synergy","counter_immune","tag_projection","rival_bonus","adaptable","clutch","aura_buff","overwhelm","underdog","series_bond","lone_wolf","specialist","hunter","catalyst"];
+const ABILITY_TYPE_LIST = ["copy","seal","reflect","burst","giant_hunter","role_synergy","counter_immune","tag_projection","rival_bonus","adaptable","clutch","aura_buff","overwhelm","underdog","series_bond","lone_wolf","specialist","hunter","catalyst"];
 
 // ─── LADDER (10 rungs) ─────────────────────────────────────────────────────
 const LADDER = [
-  { rung:1, title:"The Hashira", universe:"Demon Slayer", team:["muzan-demon-slayer","kokushibo-demon-slayer","gyomei-demon-slayer","akaza-demon-slayer","tanjiro-demon-slayer","giyu-demon-slayer","shinobu-demon-slayer"], boost:0.714 },
-  { rung:2, title:"Hero Association", universe:"One Punch Man", team:["saitama-one-punch-man","blast-one-punch-man","garou-one-punch-man","tatsumaki-one-punch-man","boros-one-punch-man","bang-one-punch-man","genos-one-punch-man"], boost:0.749 },
-  { rung:3, title:"Magic Knights", universe:"Black Clover", team:["julius-black-clover","asta-black-clover","yuno-black-clover","noelle-black-clover","yami-black-clover","mereoleona-black-clover","zagred-black-clover"], boost:0.785 },
-  { rung:4, title:"The Sins", universe:"Seven Deadly Sins", team:["escanor-seven-deadly-sins","meliodas-seven-deadly-sins","zeldris-seven-deadly-sins","estarossa-seven-deadly-sins","ban-seven-deadly-sins","merlin-seven-deadly-sins","gowther-seven-deadly-sins"], boost:0.815 },
-  { rung:5, title:"The Nen Masters", universe:"Hunter x Hunter", team:["meruem-hunter-x-hunter","netero-hunter-x-hunter","chrollo-hunter-x-hunter","gon-hunter-x-hunter","feitan-hunter-x-hunter","neferpitou-hunter-x-hunter","hisoka-hunter-x-hunter"], boost:0.84 },
-  { rung:6, title:"Cursed Elite", universe:"Jujutsu Kaisen", team:["sukuna-jujutsu-kaisen","gojo-satoru-jujutsu-kaisen","yuta-jujutsu-kaisen","geto-jujutsu-kaisen","maki-jujutsu-kaisen","hakari-jujutsu-kaisen","todo-jujutsu-kaisen"], boost:0.881 },
-  { rung:7, title:"Soul Society", universe:"Bleach", team:["yhwach-bleach","aizen-bleach","ichigo-bleach","kenpachi-bleach","ulquiorra-bleach","byakuya-bleach","kisuke-bleach"], boost:0.916 },
-  { rung:8, title:"Leaf Legends", universe:"Naruto", team:["naruto-naruto","hashirama-naruto","madara-naruto","obito-naruto","itachi-naruto","tsunade-naruto","minato-naruto"], boost:0.932 },
-  { rung:9, title:"The Yonko", universe:"One Piece", team:["luffy-one-piece","kaido-one-piece","shanks-one-piece","sanji-one-piece","mihawk-one-piece","zoro-one-piece","doflamingo-one-piece"], boost:1.012 },
-  { rung:10, title:"Gods of Destruction", universe:"Dragon Ball", team:["beerus-dragon-ball","goku-dragon-ball","vegeta-dragon-ball","jiren-dragon-ball","broly-dragon-ball","gohan-dragon-ball","cell-dragon-ball"], boost:1.012 },
+  { rung:1, title:"The Hashira", universe:"Demon Slayer", team:["muzan-demon-slayer","kokushibo-demon-slayer","gyomei-demon-slayer","akaza-demon-slayer","tanjiro-demon-slayer","giyu-demon-slayer","shinobu-demon-slayer"], boost:0.745 },
+  { rung:2, title:"Hero Association", universe:"One Punch Man", team:["saitama-one-punch-man","blast-one-punch-man","garou-one-punch-man","tatsumaki-one-punch-man","boros-one-punch-man","bang-one-punch-man","genos-one-punch-man"], boost:0.79 },
+  { rung:3, title:"Magic Knights", universe:"Black Clover", team:["julius-black-clover","asta-black-clover","yuno-black-clover","noelle-black-clover","yami-black-clover","mereoleona-black-clover","zagred-black-clover"], boost:0.815 },
+  { rung:4, title:"The Sins", universe:"Seven Deadly Sins", team:["escanor-seven-deadly-sins","meliodas-seven-deadly-sins","zeldris-seven-deadly-sins","estarossa-seven-deadly-sins","ban-seven-deadly-sins","merlin-seven-deadly-sins","gowther-seven-deadly-sins"], boost:0.822 },
+  { rung:5, title:"The Nen Masters", universe:"Hunter x Hunter", team:["meruem-hunter-x-hunter","netero-hunter-x-hunter","chrollo-hunter-x-hunter","gon-hunter-x-hunter","feitan-hunter-x-hunter","neferpitou-hunter-x-hunter","hisoka-hunter-x-hunter"], boost:0.87 },
+  { rung:6, title:"Cursed Elite", universe:"Jujutsu Kaisen", team:["sukuna-jujutsu-kaisen","gojo-satoru-jujutsu-kaisen","yuta-jujutsu-kaisen","geto-jujutsu-kaisen","maki-jujutsu-kaisen","hakari-jujutsu-kaisen","todo-jujutsu-kaisen"], boost:0.83 },
+  { rung:7, title:"Soul Society", universe:"Bleach", team:["yhwach-bleach","aizen-bleach","ichigo-bleach","kenpachi-bleach","ulquiorra-bleach","byakuya-bleach","kisuke-bleach"], boost:0.935 },
+  { rung:8, title:"Leaf Legends", universe:"Naruto", team:["naruto-naruto","hashirama-naruto","madara-naruto","obito-naruto","itachi-naruto","tsunade-naruto","minato-naruto"], boost:0.885 },
+  { rung:9, title:"The Yonko", universe:"One Piece", team:["luffy-one-piece","kaido-one-piece","shanks-one-piece","sanji-one-piece","mihawk-one-piece","zoro-one-piece","doflamingo-one-piece"], boost:1.0 },
+  { rung:10, title:"Gods of Destruction", universe:"Dragon Ball", team:["beerus-dragon-ball","goku-dragon-ball","vegeta-dragon-ball","jiren-dragon-ball","broly-dragon-ball","gohan-dragon-ball","cell-dragon-ball"], boost:1.05 },
 ];
 
 // ─── ROLES ─────────────────────────────────────────────────────────────────
@@ -86,6 +86,11 @@ function roleFit(character, roleId) {
     return { ...base, bonus: base.bonus + 10, label: matches >= 2 ? "Perfect fit · Signature" : matches === 1 ? "Good fit · Signature" : "Signature role", tone: matches >= 2 ? "great" : "good", signature: true };
   }
   return { ...base, signature: false };
+}
+function displayFit(character, roleId) {
+  const fit = roleFit(character, roleId);
+  return character.ability?.type === "adaptable" && fit.bonus < 10
+    ? {...fit, label:"Adaptable", tone:"good"} : fit;
 }
 function fittedRating(character, roleId) {
   return Math.round(character.rating + roleFit(character, roleId).bonus);
@@ -162,7 +167,7 @@ function counterEdgesFor(myTeam, oppChars) {
 }
 
 function applyStrongestCounterImmunity(score) {
-  if (!score.hasImmunity || score.edgeDetails.length === 0) return score;
+  if (score.edgeDetails.length === 0) return score;
   const blocked = score.edgeDetails[0];
   const nextDetails = score.edgeDetails.slice(1);
   return {
@@ -178,12 +183,17 @@ function applyStrongestCounterImmunity(score) {
 // ─── ABILITIES ──────────────────────────────────────────────────────────────
 // Effect types and how each reads. Effects hook into rating/counter/role math.
 const ABILITY_INFO = {
+  copy: (a) => `Match your strongest teammate’s base rating, up to +${a.x}`,
+  seal: () => "Suppress the strongest enemy neighbour buff",
+  reflect: () => "Reflect half the strongest enemy Energy or Aura counter, rounded up",
+  burst: (a) => `+${a.x} against a stronger base fighter, otherwise −4`,
+  giant_hunter: (a) => `+${a.x} per enemy giant (up to 2)`,
   role_synergy:   (a) => `+${a.x} rating as ${roleById(a.role)?.name || a.role}`,
   counter_immune: ()  => `Blocks the strongest enemy counter`,
   tag_projection: (a) => `Counts as ${a.tag} for counters`,
   rival_bonus:    (a) => `+${a.x} team vs ${a.universe}`,
-  adaptable:      ()  => `Always earns at least a Good Fit bonus`,
-  clutch:         (a) => `+${a.x} rating on rungs 6-10`,
+  adaptable:      ()  => `At least +10 fit in any role`,
+  clutch:         (a) => `+${a.x} on rungs 6–10 · +${Math.ceil(a.x / 2)} in Versus`,
   aura_buff:      (a) => `+${a.x} to neighboring roles`,
   overwhelm:      (a) => `+${a.x} if your highest-rated fighter`,
   underdog:       (a) => `+${a.x} if your lowest-rated fighter`,
@@ -203,6 +213,9 @@ function teamAbilityBonus(member, chars, oppChars, ctx = {}) {
   const x = ab.x || 0;
   const mates = chars.filter((o) => o.series === c.series).length - 1;
   switch (ab.type) {
+    case "copy": return Math.min(x, Math.max(c.rating, ...chars.map(o => o.rating)) - c.rating);
+    case "burst": return !oppChars?.length ? 0 : oppChars.some(o => o.rating > c.rating) ? x : -4;
+    case "giant_hunter": return x * Math.min(2, tagCount(oppChars || [], "giant"));
     case "underdog":    return c.rating === Math.min(...chars.map((o) => o.rating)) ? x : 0;
     case "series_bond": return ctx.synergy === false ? 0 : x * Math.min(2, Math.max(0, mates));
     case "lone_wolf":   return mates === 0 ? x : 0;
@@ -284,7 +297,7 @@ function teamBonusByRole(team) {
     const seatOn = seatRating(m.character, m.roleId) - m.character.rating - roleFit(m.character, m.roleId).bonus > 0;
     const t = m.character.ability ? m.character.ability.type : "";
     // true/false for abilities the board can judge; null for ones that wait for the fight
-    const on = ["hunter", "clutch", "counter_immune", "tag_projection", "rival_bonus"].includes(t) ? null
+    const on = ["seal", "reflect", "burst", "giant_hunter", "hunter", "clutch", "counter_immune", "tag_projection", "rival_bonus"].includes(t) ? null
       : t === "aura_buff" ? ROLES.some((r, i) => Math.abs(i - ROLES.findIndex((q) => q.id === m.roleId)) === 1 && team[r.id])
       : t === "catalyst" ? true
       : own > 0 || top > 0 || seatOn;
@@ -303,18 +316,17 @@ function fittedRatingWithAbility(member, ctx) {
   const { character, roleId } = member;
   let fit = roleFit(character, roleId);
   const ab = character.ability;
-  // adaptable: guarantees at least a "Good fit" bonus, even on a tag misfit.
-  if (ab && ab.type === "adaptable" && fit.bonus < 5) fit = { ...fit, bonus: fit.signature ? fit.bonus + 5 : 5, label: fit.signature ? "Signature · Adaptable" : "Adaptable", tone: "good" };
+  if (ab?.type === "adaptable") fit = { ...fit, bonus: Math.max(10, fit.bonus) };
   let r = character.rating + fit.bonus;
   if (!ab) return Math.round(r);
   const ax = ab.x || 0; // guard: a missing bonus value must never poison the total
   // role_synergy
   if (ab.type === "role_synergy" && ab.role === roleId) r += ax;
-  // clutch: only on hard rungs (R6-R10). Normalize the rung so an unexpected
+  // Full bonus on hard rungs, half in Versus. Normalize the rung so an unexpected
   // string/object value can never accidentally activate the bonus early.
   const rungNumber = Number(ctx?.rungNumber);
   const isHardRung = Number.isFinite(rungNumber) && rungNumber >= 6 && rungNumber <= 10;
-  if (ab.type === "clutch" && isHardRung) r += ax;
+  if (ab.type === "clutch") r += ctx?.versus ? Math.ceil(ax / 2) : isHardRung ? ax : 0;
   // overwhelm: if this is the team's highest base rating
   if (ab.type === "overwhelm" && ctx && ctx.isHighest) r += ax;
   return Math.round(r);
@@ -492,29 +504,36 @@ function potentialDuos(character, team) {
   return list;
 }
 
-function squadScore(myTeam, oppChars, boost = 1, ctx = {}) {
+function squadScore(myTeam, oppChars = [], boost = 1, ctx = {}) {
   const clean = myTeam.filter(Boolean);
   const chars = clean.map((m) => m.character);
   // determine highest-rated for overwhelm
   const maxRating = Math.max(...chars.map((c) => c.rating));
-  const aura = auraTargets(clean);
+  // Break equal buff strengths by role order, independent of player input order.
+  const sealed = oppChars.some(c => c.ability?.type === "seal")
+    ? clean.filter(m => m.character.ability?.type === "aura_buff")
+        .sort((a,b) => b.character.ability.x - a.character.ability.x ||
+          ROLES.indexOf(roleById(a.roleId)) - ROLES.indexOf(roleById(b.roleId)))[0]
+    : null;
+  const aura = auraTargets(sealed ? clean.filter(m => m !== sealed) : clean);
   const rungNumber = ctx.rungNumber || 0;
 
   let base = 0;
   const abilityNotes = [];
   clean.forEach((m) => {
     const isHighest = m.character.rating === maxRating;
-    let r = fittedRatingWithAbility(m, { rungNumber, isHighest });
+    let r = fittedRatingWithAbility(m, { rungNumber, isHighest, versus:ctx.versus });
     if (aura[m.roleId]) r += aura[m.roleId]; // receive neighbor aura
     const teamBonus = teamAbilityBonus(m, chars, oppChars, ctx);
-    if (teamBonus) { r += teamBonus; abilityNotes.push(`${m.character.ability.name}`); }
+    if (teamBonus) { r += teamBonus; abilityNotes.push(`${m.character.ability.name} ${teamBonus>0?"+":""}${teamBonus}`); }
     base += r;
     const ab = m.character.ability;
     if (ab) {
       if (ab.type === "role_synergy" && ab.role === m.roleId) abilityNotes.push(`${ab.name}`);
-      if (ab.type === "clutch" && Number.isFinite(rungNumber) && rungNumber >= 6 && rungNumber <= 10) abilityNotes.push(`${ab.name} +${ab.x} on rung ${rungNumber}`);
+      if (ab.type === "clutch" && ctx.versus) abilityNotes.push(`${ab.name} +${Math.ceil(ab.x/2)} in Versus`);
+      else if (ab.type === "clutch" && Number.isFinite(rungNumber) && rungNumber >= 6 && rungNumber <= 10) abilityNotes.push(`${ab.name} +${ab.x} on rung ${rungNumber}`);
       if (ab.type === "overwhelm" && isHighest) abilityNotes.push(`${ab.name}`);
-      if (ab.type === "adaptable" && roleFit(m.character, m.roleId).bonus < 5) abilityNotes.push(`${ab.name}`);
+      if (ab.type === "adaptable" && roleFit(m.character, m.roleId).bonus < 10) abilityNotes.push(`${ab.name}`);
     }
   });
   base = base * boost;
@@ -530,6 +549,16 @@ function squadScore(myTeam, oppChars, boost = 1, ctx = {}) {
   // counters — projected tags only exist for counter math; they do not become
   // permanent character tags. Counter rewards scale with advantage and tier.
   const edgeDetails = counterEdgesFor(clean, oppChars);
+  // Reflection transfers points once, before a separate immunity can block the remainder.
+  let reflected = 0;
+  if (oppChars.some(c => c.ability?.type === "reflect")) {
+    const edge = edgeDetails.find(e => e.win === "energy" || e.win === "aura");
+    if (edge) {
+      reflected = Math.ceil(edge.bonus / 2);
+      edge.bonus -= reflected;
+      edgeDetails.sort((a,b) => b.bonus - a.bonus || b.advantage - a.advantage);
+    }
+  }
   const bonus = edgeDetails.reduce((sum, edge) => sum + edge.bonus, 0);
   const edges = edgeDetails.map((edge) => edge.label);
   const hasImmunity = clean.some((m) => m.character.ability && m.character.ability.type === "counter_immune");
@@ -541,20 +570,42 @@ function squadScore(myTeam, oppChars, boost = 1, ctx = {}) {
   return { total: base + bonus + duoBonus + comboBonus, base, bonus, duoBonus, duoDetails,
     comboBonus, comboDetails, combos: comboDetails.map((k) => k.label),
     duos: duoDetails.map((d) => d.label), edges, edgeDetails,
-    abilityNotes: [...new Set(abilityNotes)], hasImmunity };
+    sealed: sealed?.character.ability.name, reflected, abilityNotes: [...new Set(abilityNotes)], hasImmunity };
 }
 
-// Opponent squads are auto-assigned to roles by best fit (so they get fair role bonuses too)
+// Maximise seat points across seven distinct roles. Reuse the assignment until
+// a fighter or the editor changes a relevant score. Never cache a battle result.
+const assignmentCache = new Map();
 function autoAssign(chars) {
-  const roleIds = ROLES.map((r) => r.id);
-  return chars.map((c, i) => {
-    let best = roleIds[i % roleIds.length], bestFit = -1;
-    for (const rid of roleIds) {
-      const f = roleFit(c, rid).bonus;
-      if (f > bestFit) { bestFit = f; best = rid; }
+  const key = chars.map(c => [c.id, c.rating, c.tags.join(","), c.role, c.ability?.type, c.ability?.role, c.ability?.x].join(":")).join("|");
+  let ids = assignmentCache.get(key);
+  if (!ids) {
+    const weights = chars.map(c => ROLES.map(r => seatRating(c, r.id)));
+    let states = new Map([[0,{score:0, seats:[]}]]);
+    for (const row of weights) {
+      const next = new Map();
+      for (const [mask, plan] of states) {
+        ROLES.forEach((role,i) => {
+          if (mask & (1 << i)) return;
+          const used = mask | (1 << i), score = plan.score + row[i];
+          if (!next.has(used) || next.get(used).score < score)
+            next.set(used, {score, seats:[...plan.seats,role.id]});
+        });
+      }
+      states = next;
     }
-    return { character: c, roleId: best };
-  });
+    ids = [...states.values()].sort((a,b)=>b.score-a.score)[0].seats;
+    if (assignmentCache.size >= 64) assignmentCache.clear();
+    assignmentCache.set(key, ids);
+  }
+  return chars.map((character,i) => ({character, roleId:ids[i]}));
+}
+
+function settleCounters(us, them) {
+  const result = them.hasImmunity ? applyStrongestCounterImmunity(us) : us;
+  if (!them.reflected) return result;
+  return {...result, total:result.total + them.reflected, bonus:result.bonus + them.reflected,
+    edges:[...result.edges,"Reflection"], edgeDetails:[...result.edgeDetails,{label:"Reflection",bonus:them.reflected}]};
 }
 
 function resolveRung(myTeam, rung) {
@@ -566,8 +617,7 @@ function resolveRung(myTeam, rung) {
   let them = squadScore(oppTeam, myTeam.map((m) => m.character), rung.boost, themCtx);
   // counter_immune cancels the strongest active enemy counter, not simply the
   // first relationship in the hard-coded counter list.
-  if (me.hasImmunity) them = applyStrongestCounterImmunity(them);
-  if (them.hasImmunity) me = applyStrongestCounterImmunity(me);
+  [me,them] = [settleCounters(me,them), settleCounters(them,me)];
   // Compared as displayed (whole numbers), so a rung is never lost at "770 to 770".
   return { me, them, cleared: Math.round(me.total) >= Math.round(them.total) };
 }
@@ -576,11 +626,10 @@ function resolveRung(myTeam, rung) {
 function resolvePvP(teamA, teamB) {
   const charsA = teamA.map((m) => m.character);
   const charsB = teamB.map((m) => m.character);
-  let a = squadScore(teamA, charsB, 1, { rungNumber: 5, universe: null, synergy: true });
-  let b = squadScore(teamB, charsA, 1, { rungNumber: 5, universe: null, synergy: true });
+  let a = squadScore(teamA, charsB, 1, { versus:true, universe: null, synergy: true });
+  let b = squadScore(teamB, charsA, 1, { versus:true, universe: null, synergy: true });
   // mutual counter immunity: each side cancels the opponent's strongest edge.
-  if (a.hasImmunity) b = applyStrongestCounterImmunity(b);
-  if (b.hasImmunity) a = applyStrongestCounterImmunity(a);
+  [a,b] = [settleCounters(a,b), settleCounters(b,a)];
   const ta = Math.round(a.total), tb = Math.round(b.total);   // compared as displayed
   const winner = ta === tb ? "tie" : ta > tb ? "a" : "b";
   return { a, b, winner };
@@ -1783,7 +1832,7 @@ function Home({ setMode, startSolo }) {
             </div>
             <div className="a rivalTitle">{nextRung.title}</div>
             <div className="c" style={{ fontSize:15, color:"#e7c8ca" }}>
-              {nextRung.universe} · opponent strength ×{nextRung.boost.toFixed(2)}
+              {nextRung.universe} · base multiplier ×{nextRung.boost}
             </div>
 
             {/* rung path */}
@@ -2030,7 +2079,7 @@ function HomeAbout() {
 
       <section data-reveal style={block}>
         <h2 className="a" style={h2}>How a team is scored</h2>
-        <p style={p}>A team's score starts with the ratings of its {PICKS} fighters. Four things are added on top:</p>
+        <p style={p}>A team's score starts with the ratings of its {PICKS} fighters. Five factors affect the final score.</p>
         <ul style={list}>
           <li style={li}><b style={b}>Role fit.</b> Each role looks for certain tags. Two or more matching tags is a perfect fit (+15), one is a good fit (+5) and none is a misfit (+0). A fighter's signature role always counts as a perfect fit and adds a further +10.</li>
           <li style={li}><b style={b}>Counters.</b> There are {COUNTERS.length} tag match-ups, such as {sample.win} beating {sample.lose}. If your team carries more of the winning tag than the rival carries of the losing one, that match-up pays {ctrMin} to {ctrMax} points.</li>
@@ -2039,8 +2088,8 @@ function HomeAbout() {
           <li style={li}><b style={b}>Abilities.</b> Every fighter has one. Some reward who else is on your team (a crewmate from the same series, or being the only one with a tag), some hunt a tag on the rival squad, some lift the roles next to them, and some cancel the rival's strongest counter.</li>
         </ul>
         <p style={p}>
-          The ladder gets harder as you climb: each rung scales the rival squad's strength, from ×{Math.min(...boosts).toFixed(2)} on
-          rung 1 up to ×{Math.max(...boosts).toFixed(2)} at the top. The <a style={link} href="/guides/scoring">scoring guide</a> walks
+          The ladder gets harder as you climb: each rung scales the rival squad's strength, from ×{Math.min(...boosts)} on
+          rung 1 to ×{Math.max(...boosts).toFixed(2)} at the top. The <a style={link} href="/guides/scoring">scoring guide</a> walks
           through a full example, and the <a style={link} href="/guides/ladder">ladder guide</a> covers every rival squad.
         </p>
       </section>
@@ -2108,7 +2157,7 @@ function SignatureHint({ character }) {
 
 // role slot chip used by both modes
 function RoleSlot({ role, member, active, onClick, disabled, live=null, preview=null }) {
-  const fit = member ? roleFit(member.character, role.id) : null;
+  const fit = member ? displayFit(member.character, role.id) : null;
   const fitColor = fit ? (fit.tone==="great"?"#22c55e":fit.tone==="good"?"#eab308":"#ef4444") : "#57534e";
   const seat = member ? seatRating(member.character, role.id) : 0;
   const seatExtra = member ? seat - member.character.rating - fit.bonus : 0;
@@ -2212,7 +2261,7 @@ function BattleSequence({ team, run, onDone }) {
           <SplitText key={cur.rung} text={cur.title} tag="span" trigger="load" splitType="chars" effect="rise" delay={26} duration={0.8} textAlign="center" />
         </Suspense>
       </div>
-      <div className="c" style={{ fontSize:14, color:"#a8a29e", marginBottom:24 }}>{cur.universe} · ⚡{cur.boost.toFixed(2)}</div>
+      <div className="c" style={{ fontSize:14, color:"#a8a29e", marginBottom:24 }}>{cur.universe} · ⚡{cur.boost}</div>
 
       {/* the clash */}
       <div style={{ position:"relative", borderRadius:16, padding:"32px 20px", marginBottom:20, overflow:"hidden",
@@ -2442,7 +2491,9 @@ function ClimbResult({ team, onReplay, replayLabel }) {
                 <div>
                   <div className="c" style={{ fontSize:10, textTransform:"uppercase", letterSpacing:"0.15em", color:"#a8a29e" }}>You</div>
                   <div className="a" style={{ fontSize:24, color:"#f5f5f4" }}>{r.me.total.toFixed(0)}</div>
-                  {Math.round(r.me.base - teamSeatTotal(team)) > 0 && <div style={{ fontSize:10, color:"#c4b5fd", lineHeight:1.3 }}>+{Math.round(r.me.base - teamSeatTotal(team))} abilities{r.me.abilityNotes.length ? ` (${r.me.abilityNotes.join(", ")})` : ""}</div>}
+                  {Math.round(r.me.base - teamSeatTotal(team)) !== 0 && <div style={{ fontSize:10, color:"#c4b5fd", lineHeight:1.3 }}>{r.me.base > teamSeatTotal(team) ? "+" : ""}{Math.round(r.me.base - teamSeatTotal(team))} abilities{r.me.abilityNotes.length ? ` (${r.me.abilityNotes.join(", ")})` : ""}</div>}
+                  {r.me.sealed && <div>Suppressed: {r.me.sealed}</div>}
+                  {r.me.immunityUsed && <div>Blocked: {r.me.immunityUsed.label}</div>}
                   {r.me.edges.length>0 && <div style={{ fontSize:10, color:"#6ee7b7", lineHeight:1.3 }}>+{r.me.bonus} {r.me.edges.join(", ")}</div>}
                   {r.me.combos && r.me.combos.length>0 && <div style={{ fontSize:10, color:"#fbbf24", lineHeight:1.3 }}>+{r.me.comboBonus} {r.me.combos.join(", ")} combo{r.me.combos.length>1?"s":""}</div>}
                   {r.me.duos && r.me.duos.length>0 && <div style={{ fontSize:10, color:"#fbbf24", lineHeight:1.3 }}>+{r.me.duoBonus} {r.me.duos.join(", ")}</div>}
@@ -2451,6 +2502,8 @@ function ClimbResult({ team, onReplay, replayLabel }) {
                 <div style={{ textAlign:"right" }}>
                   <div className="c" style={{ fontSize:10, textTransform:"uppercase", letterSpacing:"0.15em", color:"#a8a29e" }}>{r.title}</div>
                   <div className="a" style={{ fontSize:24, color:"#d6d3d1" }}>{r.them.total.toFixed(0)}</div>
+                  {r.them.sealed && <div>Suppressed: {r.them.sealed}</div>}
+                  {r.them.immunityUsed && <div>Blocked: {r.them.immunityUsed.label}</div>}
                   {r.them.edges.length>0 && <div style={{ fontSize:10, color:"#fda4af", lineHeight:1.3 }}>+{r.them.bonus} {r.them.edges.join(", ")}</div>}
                 </div>
               </div>
@@ -2547,7 +2600,7 @@ function SpinStage({
   // seated fighter is getting from the team right now.
   const previews = {};
   if (activeChar && !allFilled) {
-    for (const r of openRoles) previews[r.id] = { ...placementPreview(team, activeChar, r.id), ...roleFit(activeChar, r.id) };
+    for (const r of openRoles) previews[r.id] = { ...placementPreview(team, activeChar, r.id), ...displayFit(activeChar, r.id) };
     const top = Math.max(...openRoles.map((r) => previews[r.id].gain));
     if (openRoles.length > 1) for (const r of openRoles) previews[r.id].best = previews[r.id].gain === top && openRoles.some((o) => previews[o.id].gain < top);
   }
@@ -2589,7 +2642,7 @@ function SpinStage({
               </div>
               <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8 }}>
                 {openRoles.map((r) => {
-                  const f = roleFit(activeChar, r.id);
+                  const f = displayFit(activeChar, r.id);
                   const fc = f.tone==="great" ? "#22c55e" : f.tone==="good" ? "#eab308" : "#ef4444";
                   const pv = previews[r.id];
                   return (
@@ -2869,7 +2922,15 @@ function DraftMode({initial}) {
   const [seed, setSeed] = useState(() => initial.seed ?? ((Math.random()*1e9)|0));
   const [team, setTeam] = useState(initial.team ?? {});           // roleId -> {character, roleId}
   const [spinCount, setSpinCount] = useState(initial.spinCount ?? 0);
-  const [options, setOptions] = useState(initial.options ?? null);   // array of 5 chars, or null
+  const [options, setOptions] = useState(() => {
+    if (!initial.options) return null;
+    // A saved draw may have become unaffordable after a balance update.
+    const paid = Object.values(initial.team).map(m => m.character);
+    const available = CHARACTERS.filter(c => !paid.some(p => p.id === c.id)).sort((a,b)=>a.cost-b.cost);
+    const minimum = pick => [...paid,pick,...available.filter(c=>c.id!==pick.id).slice(0,ROLES.length-paid.length-1)]
+      .reduce((sum,c)=>sum+c.cost,0);
+    return initial.options.some(c=>minimum(c)<=BUDGET) ? initial.options : [available[0], ...initial.options.slice(1)];
+  });   // array of 5 chars, or null
   const [current, setCurrent] = useState(initial.current ?? null);   // the picked-from-options char awaiting placement
   const [rerollsUsed, setRerollsUsed] = useState(initial.rerollsUsed ?? 0);
   const [rerollNonce, setRerollNonce] = useState(initial.rerollNonce ?? 0);
@@ -3102,6 +3163,7 @@ function DraftMode({initial}) {
 
 // Everything the lazily-loaded chunks (Versus, the fighter editor) need from this file.
 export {
+  COUNTERS,
   ABILITY_TYPE_LIST,
   AbilityChip,
   abilityText,
