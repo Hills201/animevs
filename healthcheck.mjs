@@ -67,7 +67,7 @@ const { CHARACTERS, LADDER, ROLES, COUNTERS, BUDGET, PICKS, DUOS, DUO_BONUS, COD
 
 const roleIds = ROLES.map((r) => r.id);
 const MINCOST = Math.min(...CHARACTERS.map((c) => c.cost));
-const ABILITY_TYPES = ["role_synergy","counter_immune","tag_projection","rival_bonus",
+const ABILITY_TYPES = ["copy","seal","reflect","burst","giant_hunter","role_synergy","counter_immune","tag_projection","rival_bonus",
                        "adaptable","clutch","aura_buff","overwhelm",
                        "underdog","series_bond","lone_wolf","specialist","hunter","catalyst"];
 const problems = [];
@@ -87,13 +87,14 @@ for (const c of CHARACTERS) {
   const ab = c.ability;
   if (!ab) fail(`${c.id} has no ability`);
   else {
-    const needs = { role_synergy: ["x", "role"], tag_projection: ["tag"], rival_bonus: ["x", "universe"], clutch: ["x"], aura_buff: ["x"], overwhelm: ["x"],
+    const needs = { copy:["x"], burst:["x"], giant_hunter:["x"], role_synergy: ["x", "role"], tag_projection: ["tag"], rival_bonus: ["x", "universe"], clutch: ["x"], aura_buff: ["x"], overwhelm: ["x"],
                     underdog: ["x"], series_bond: ["x"], lone_wolf: ["x"], specialist: ["x", "tag", "own"], hunter: ["x", "tag"], catalyst: ["tag", "own"] }[ab.type] || [];
     if (!String(ab.name || "").trim()) fail(`${c.id}: ability has no name`);
     if (needs.includes("x") && !(Number.isFinite(ab.x) && ab.x > 0)) fail(`${c.id}: ${ab.type} ability needs a bonus (x)`);
     if (needs.includes("role") && !roleIds.includes(ab.role)) fail(`${c.id}: role_synergy ability needs a valid role`);
     if (needs.includes("tag") && !c.tags.concat(COUNTERS.flatMap((k) => [k.win, k.lose])).includes(ab.tag)) fail(`${c.id}: ${ab.type} ability needs a real tag`);
     // "your only X fighter" and "counts twice toward the X combo" make no sense without the tag
+    if (ab.type === "tag_projection" && !COUNTERS.some(edge=>edge.win===ab.tag)) fail(c.id+" cannot attack with this projected tag");
     if (needs.includes("own") && !c.tags.includes(ab.tag)) fail(`${c.id}: ${ab.type} ability names "${ab.tag}", a tag this fighter does not have`);
     if (needs.includes("universe") && !LADDER.some((r) => r.universe === ab.universe)) fail(`${c.id}: rival_bonus targets "${ab.universe}", which is not a ladder squad, so it can never fire`);
   }
@@ -142,6 +143,7 @@ for (const [x, y, label, kind] of DUOS) {
 // Ladder opponents must never earn synergy — that's what keeps the curve honest.
 for (const rung of LADDER) {
   const opp = autoAssign(rung.team.map(byId));
+  if (new Set(opp.map(m=>m.roleId)).size !== ROLES.length) fail("duplicate opponent role on rung "+rung.rung);
   const r = resolveRung(opp, rung);
   if (r.them.duoBonus !== 0) fail(`rung ${rung.rung} opponent earned synergy +${r.them.duoBonus}`);
 }
@@ -281,6 +283,39 @@ function climb(start) {
     const active = rungNumber >= 6 && rungNumber <= 10;
     expect("clutch on rung " + rungNumber, score.base - base, active ? 8 : 0);
     expect("clutch recap on rung " + rungNumber, score.abilityNotes.includes("A +8 on rung " + rungNumber), active);
+  }
+  const shield = withAb({type:"counter_immune"}, {tags:["range"]});
+  const enemy = mk({tags:["speed","heal"]});
+  const left = resolvePvP(seat([shield]),seat([enemy]));
+  expect("one-sided block", left.b.immunityUsed?.bonus, 12);
+  expect("weaker counter survives", left.b.bonus, 8);
+  const right = resolvePvP(seat([enemy]),seat([shield]));
+  expect("symmetric immunity", left.b.total, right.a.total);
+  expect("both sides block", !!resolvePvP(seat([shield]),seat([shield])).a.immunityUsed, true);
+  expect("no edge to block",resolvePvP(seat([shield]),seat([mk({tags:[]})])).b.bonus,0);
+  for (const c of CHARACTERS.filter(c=>c.ability.type==="clutch")) {
+    const without = {...c, ability:null};
+    const duel = fighter => resolvePvP(seat([fighter]),seat([enemy])).a.total;
+    expect(c.id+" Versus",duel(c)-duel(without),Math.ceil(c.ability.x/2));
+  }
+  const mirror = withAb({type:"reflect"},{tags:[]});
+  const beams = seat([mk({tags:["energy"]}),mk({tags:["energy"]})]);
+  const reflected = resolvePvP(seat([mirror]),beams);
+  expect("reflection gains half rounded up", reflected.a.bonus, 8);
+  expect("reflection removes transferred points", reflected.b.bonus, 7);
+  expect("no physical reflection", resolvePvP(seat([mirror]),seat([enemy])).b.bonus, 20);
+  const suppressor = withAb({type:"seal"});
+  const squad = seat([withAb({type:"aura_buff",x:3}),withAb({type:"aura_buff",x:5}),filler()]);
+  expect("one strongest aura suppressed", squadScore(squad,[]).base-squadScore(squad,[suppressor]).base,10);
+  expect("borrow exact gap",delta(withAb({type:"copy",x:6}),[mk({rating:73})]),3);
+  expect("copy capped",delta(withAb({type:"copy",x:6}),[mk({rating:88})]),6);
+  expect("burst upside",delta(withAb({type:"burst",x:10}),[],[mk({rating:71})]),10);
+  expect("burst drawback",delta(withAb({type:"burst",x:10}),[],[mk({rating:70})]),-4);
+  const giant = mk({tags:["giant"]});
+  expect("one giant",delta(withAb({type:"giant_hunter",x:4}),[],[giant]),4);
+  expect("giants capped",delta(withAb({type:"giant_hunter",x:4}),[],[giant,giant,giant]),8);
+  for(const c of CHARACTERS.filter(c=>c.ability.type==="adaptable")){
+    if(!ROLES.some(r=>G.roleFit(c,r.id).bonus<10)) fail(c.id+" has no use for adaptability");
   }
   const bond = withAb({ type: "series_bond", x: 3 }, { series: "Crew" });
   expect("series bond, no crewmate", delta(bond, [filler(), filler()]), 0);
