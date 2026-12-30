@@ -4,18 +4,43 @@ import "./solo.css";
 
 const saveKey = mode => "animevs-solo-v1-" + mode;
 
+// Saves made before this rebalance stored IDs only. Preserve already paid prices.
+const priorCosts = {
+  "might-guy-naruto": 6,
+  "tsunade-naruto": 5,
+  "gohan-dragon-ball": 8,
+  "piccolo-dragon-ball": 5,
+  "kokushibo-demon-slayer": 7,
+  "aizen-bleach": 9,
+  "yhwach-bleach": 9,
+  "kaido-one-piece": 8,
+  "luffy-one-piece": 11,
+  "shanks-one-piece": 8,
+  "mihawk-one-piece": 7,
+  "zoro-one-piece": 6,
+  "aizawa-my-hero-academia": 4,
+  "scar-fullmetal-alchemist": 6,
+  "nozel-black-clover": 3,
+  "gildarts-fairy-tail": 6,
+  "jellal-fairy-tail": 5,
+  "sakura-naruto": 4,
+  "orihime-bleach": 3,
+  "whitebeard-one-piece": 10
+};
 export function loadSolo(mode) {
   try {
     const data = JSON.parse(localStorage.getItem(saveKey(mode)));
     if (!data) return null;
-    const find = id => {
+    const find = (id, paid = false) => {
       const fighter = fighters.find(c => c.id === id);
       if (!fighter) throw Error("Roster changed");
-      return fighter;
+      if (mode !== "draft" || !paid) return fighter;
+      const cost = (data.costs ?? priorCosts)[id] ?? fighter.cost;
+      return {...fighter, cost};
     };
     const team = Object.fromEntries(Object.entries(data.team).map(([roleId,id]) =>
-      [roleId, {roleId, character:find(id)}]));
-    return {...data, team, current:data.current && find(data.current), options:data.options?.map(find)};
+      [roleId, {roleId, character:find(id,true)}]));
+    return {...data, team, current:data.current && find(data.current,true), options:data.options?.map(id=>find(id))};
   } catch { return null; }
 }
 
@@ -30,6 +55,8 @@ export function useSoloSave(mode, state, spinning, phase) {
         localStorage.removeItem(saveKey(mode));
       } else {
         localStorage.setItem(saveKey(mode), JSON.stringify({...state,team,
+          costs:Object.fromEntries([...Object.values(state.team).map(m=>m.character),state.current]
+            .filter(Boolean).map(c=>[c.id,c.cost])),
           current:state.current?.id, options:state.options?.map(c=>c.id)}));
       }
       setFailed(false);

@@ -1108,9 +1108,11 @@ function TeamColumn({ label, team, score, side, win }) {
           );
         })}
       </div>
-      {Math.round(score.base - teamSeatTotal(team)) > 0 && (
-        <div className="c" style={{ fontSize:10, color:"#c4b5fd", marginTop:8, lineHeight:1.3 }}>+{Math.round(score.base - teamSeatTotal(team))} abilities{score.abilityNotes.length ? ` (${score.abilityNotes.join(", ")})` : ""}</div>
+      {Math.round(score.base - teamSeatTotal(team)) !== 0 && (
+        <div className="c" style={{ fontSize:10, color:"#c4b5fd", marginTop:8, lineHeight:1.3 }}>{score.base > teamSeatTotal(team) ? "+" : ""}{Math.round(score.base - teamSeatTotal(team))} abilities{score.abilityNotes.length ? ` (${score.abilityNotes.join(", ")})` : ""}</div>
       )}
+      {score.sealed && <div>Suppressed: {score.sealed}</div>}
+      {score.immunityUsed && <div>Blocked: {score.immunityUsed.label}</div>}
       {score.edges.length > 0 && (
         <div className="c" style={{ fontSize:10, color:"#6ee7b7", marginTop:8, lineHeight:1.3 }}>+{score.bonus} {score.edgeDetails.map((e) => `${e.label} (+${e.bonus})`).join(", ")}</div>
       )}
