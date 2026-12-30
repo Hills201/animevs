@@ -268,6 +268,20 @@ function climb(start) {
   const withAb = (ab, over = {}) => mk({ ability: { name: "A", ...ab }, ...over });
   const delta = (subject, mates, opp = []) => total([subject, ...mates], opp) - total([{ ...subject, ability: { name: "x", type: "clutch", x: 1 } }, ...mates], opp);
   const expect = (what, got, want) => { if (got !== want) fail(`ability check "${what}": expected ${want}, got ${got}`); };
+  for (const fighter of CHARACTERS) {
+    const seats = ["support", "support2"].includes(fighter.role) ? ["support","support2"] : [fighter.role];
+    for (const role of seats) {
+      expect(fighter.name + " signature in " + role, G.roleFit(fighter, role).bonus, 25);
+    }
+  }
+  const clutch = seat([withAb({ type:"clutch", x:8 })]);
+  const base = squadScore(clutch, [], 1, {}).base;
+  for (const rungNumber of [1,5,6,7,8,9,10,11]) {
+    const score = squadScore(clutch, [], 1, {rungNumber});
+    const active = rungNumber >= 6 && rungNumber <= 10;
+    expect("clutch on rung " + rungNumber, score.base - base, active ? 8 : 0);
+    expect("clutch recap on rung " + rungNumber, score.abilityNotes.includes("A +8 on rung " + rungNumber), active);
+  }
   const bond = withAb({ type: "series_bond", x: 3 }, { series: "Crew" });
   expect("series bond, no crewmate", delta(bond, [filler(), filler()]), 0);
   expect("series bond, one crewmate", delta(bond, [mk({ series: "Crew" }), filler()]), 3);

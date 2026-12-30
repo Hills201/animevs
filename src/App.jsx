@@ -1,3 +1,4 @@
+import { ResumeRuns, Skyline, loadSolo, useSoloSave } from "./Solo.jsx";
 import React, { useState, useMemo, Suspense, lazy } from "react";
 import { dayNumber, GUESSES as DAILY_GUESSES } from "./dailyClock.js";
 import { UPDATES } from "./updates.js";
@@ -511,7 +512,7 @@ function squadScore(myTeam, oppChars, boost = 1, ctx = {}) {
     const ab = m.character.ability;
     if (ab) {
       if (ab.type === "role_synergy" && ab.role === m.roleId) abilityNotes.push(`${ab.name}`);
-      if (ab.type === "clutch" && Number.isFinite(rungNumber) && rungNumber >= 6 && rungNumber <= 10) abilityNotes.push(`${ab.name}`);
+      if (ab.type === "clutch" && Number.isFinite(rungNumber) && rungNumber >= 6 && rungNumber <= 10) abilityNotes.push(`${ab.name} +${ab.x} on rung ${rungNumber}`);
       if (ab.type === "overwhelm" && isHighest) abilityNotes.push(`${ab.name}`);
       if (ab.type === "adaptable" && roleFit(m.character, m.roleId).bonus < 5) abilityNotes.push(`${ab.name}`);
     }
@@ -955,6 +956,11 @@ const TAG_STYLE = {
 // ─── ROOT ───────────────────────────────────────────────────────────────────
 export default function App() {
   // Open directly into the live PvP room when a room code is present, or into a shared result.
+  const [solo, setSolo] = useState({});
+  function startSolo(mode, save) {
+    setSolo(save || {});
+    setMode(mode);
+  }
   const [mode, setMode] = useState(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -982,9 +988,9 @@ export default function App() {
         <div style={{ position:"relative" }}>
           <Header mode={mode} onHome={() => { if (mode === "edit" && window.__animevsEditorDirty && !window.confirm("Leave the editor? Your unsaved changes will be lost.")) return; try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {} setMode(null); }} onFeedback={() => setFeedbackOpen(true)} onGuide={() => setGuideOpen(true)} />
           <main id="main">
-          {mode === null && <Home setMode={setMode} />}
-          {mode === "draft" && <DraftMode />}
-          {mode === "spin" && <SpinMode />}
+          {mode === null && <Home {...{setMode, startSolo}} />}
+          {mode === "draft" && <DraftMode initial={solo} />}
+          {mode === "spin" && <SpinMode initial={solo} />}
           <ScreenBoundary resetKey={mode}>
             <Suspense fallback={<ModeLoading />}>
               {mode === "pvp" && <VersusMode />}
@@ -1539,7 +1545,7 @@ function Fonts() {
     .vsShake{animation:vsShake .5s ease-in-out infinite}
     .verdictPop{animation:verdictPop .5s cubic-bezier(.2,.8,.2,1) both}
     .sweepBar{background:linear-gradient(90deg,rgba(255,45,53,.15) 25%,rgba(255,45,53,.5) 50%,rgba(255,45,53,.15) 75%);background-size:200% 100%;animation:sweep 1.1s linear infinite}
-    @media(max-width:519px){.slotTags{display:none!important}}
+    @media(max-width:519px){.slotTags{row-gap:6px!important}}
     .redBtn:active{transform:translateY(2px)}
     .hov{transition:transform .12s,border-color .12s,box-shadow .12s}
     .hov:hover{transform:translateY(-3px);border-color:!important;box-shadow:0 10px 30px -12px rgba(255,45,53,.55)}
@@ -1564,13 +1570,13 @@ function Header({ mode, onHome, onFeedback, onGuide }) {
         </h1>
       </div>
       <div style={{ display:"flex", alignItems:"center", gap:6, flexShrink:0, flexWrap:"wrap" }}>
-        <button onClick={onGuide} className="c hdrBtn"
+        <button aria-label="Guide" onClick={onGuide} className="c hdrBtn"
           style={{ display:"flex", alignItems:"center", gap:6, fontSize:12, textTransform:"uppercase", letterSpacing:"0.1em",
             fontWeight:700, borderRadius:8, border:"1px solid rgba(255,255,255,0.14)",
             background:"rgba(255,255,255,0.04)", color:"#a8a29e", cursor:"pointer", whiteSpace:"nowrap" }}>
           📖<span className="hdrLabel">Guide</span>
         </button>
-        <button onClick={onFeedback} className="c hdrBtn"
+        <button aria-label="Feedback" onClick={onFeedback} className="c hdrBtn"
           style={{ display:"flex", alignItems:"center", gap:6, fontSize:12, textTransform:"uppercase", letterSpacing:"0.1em",
             fontWeight:700, borderRadius:8, border:"1px solid rgba(255,255,255,0.14)",
             background:"rgba(255,255,255,0.04)", color:"#a8a29e", cursor:"pointer", whiteSpace:"nowrap" }}>
@@ -1584,7 +1590,7 @@ function Header({ mode, onHome, onFeedback, onGuide }) {
           ☕<span className="supportLabel">Support the dev</span>
         </a>
         {mode && (
-          <button onClick={onHome} className="c hdrBtn darkBtn"
+          <button aria-label="Back to Modes" onClick={onHome} className="c hdrBtn darkBtn"
             style={{ fontSize:12, textTransform:"uppercase", letterSpacing:"0.1em", fontWeight:700, borderRadius:8,
               border:"1px solid rgba(255,255,255,0.15)", background:"rgba(255,255,255,0.05)", color:"#d6d3d1", cursor:"pointer" }}>
             ←<span className="hdrLabel"> Modes</span>
@@ -1663,7 +1669,12 @@ function HubSectionTitle({ children, right }) {
   );
 }
 
-function Home({ setMode }) {
+function Home({ setMode, startSolo }) {
+  const [saves] = useState(() => ["spin","draft"].map(mode=>({mode,save:loadSolo(mode)})).filter(s=>s.save));
+  function begin(mode) {
+    if (saves.some(s=>s.mode===mode) && !window.confirm("Start over? This replaces your saved "+mode+" run.")) return;
+    startSolo(mode);
+  }
   const [profile] = useState(loadProfile);
   const [daily] = useState(dailySnapshot);
   const rank = rankFor(profile.xp);
@@ -1704,7 +1715,7 @@ function Home({ setMode }) {
 
   return (
     <div ref={root} className="hub" style={{ position:"relative", paddingBottom:96 }}>
-      <SupportPopup variant="entry" />
+
       <style>{`
         @keyframes hubDriftA{0%,100%{transform:translate(-8%,-6%) scale(1)}50%{transform:translate(10%,8%) scale(1.15)}}
         @keyframes hubDriftB{0%,100%{transform:translate(8%,6%) scale(1.1)}50%{transform:translate(-10%,-8%) scale(.95)}}
@@ -1765,12 +1776,12 @@ function Home({ setMode }) {
         <SpotlightCard data-reveal spotlightColor="#ff7a80" intensity={0.2} spotlightSize={280}
           style={{ marginTop:16, borderRadius:20, padding:"20px 18px 18px", "--spotlight-card-surface":"transparent", "--spotlight-card-border":"transparent", "--spotlight-card-shadow":"none",
             border:"1px solid rgba(255,45,53,0.35)", background:"linear-gradient(150deg, rgba(255,45,53,0.24), rgba(60,10,14,0.55) 55%, rgba(11,12,16,0.9))" }}>
-          <div className="a" aria-hidden="true" style={{ position:"absolute", right:-8, top:-22, fontSize:120, lineHeight:1, color:"rgba(255,255,255,0.045)", userSelect:"none" }}>{String(nextRung.rung).padStart(2, "0")}</div>
+          <Skyline rung={nextRung.rung} />
           <div style={{ position:"relative" }}>
             <div className="c" style={{ fontSize:12, letterSpacing:"0.24em", textTransform:"uppercase", color:"#fecaca", fontWeight:700 }}>
               {champion ? "The ladder · defend your crown" : firstTime ? "The ladder · start here" : `The ladder · rung ${nextRung.rung} of ${LADDER.length}`}
             </div>
-            <div className="a" style={{ fontSize:34, lineHeight:1.05, margin:"6px 0 2px", color:"#fff" }}>{nextRung.title}</div>
+            <div className="a rivalTitle">{nextRung.title}</div>
             <div className="c" style={{ fontSize:15, color:"#e7c8ca" }}>
               {nextRung.universe} · opponent strength ×{nextRung.boost.toFixed(2)}
             </div>
@@ -1810,22 +1821,23 @@ function Home({ setMode }) {
               </div>
             </div>
 
+            <ResumeRuns saves={saves} resume={startSolo} />
             <div style={{ display:"flex", gap:10, marginTop:16 }}>
               <Magnet padding={50} magnetStrength={5} style={{ flex:1, display:"block" }}>
-                <button onClick={() => setMode("spin")} className="a hubBtn"
+                <button onClick={() => begin("spin")} className="a hubBtn"
                   style={{ width:"100%", padding:"14px 10px", fontSize:20, letterSpacing:"0.04em", borderRadius:12, border:"none", cursor:"pointer", background:"#fff", color:INK, boxShadow:"0 4px 0 #b9b9b9" }}>
                   ▶ SPIN
                 </button>
               </Magnet>
               <Magnet padding={50} magnetStrength={5} style={{ flex:1, display:"block" }}>
-                <button onClick={() => setMode("draft")} className="a hubBtn"
+                <button onClick={() => begin("draft")} className="a hubBtn"
                   style={{ width:"100%", padding:"14px 10px", fontSize:20, letterSpacing:"0.04em", borderRadius:12, border:"1px solid rgba(255,255,255,0.28)", cursor:"pointer", background:"rgba(255,255,255,0.10)", color:"#fff", boxShadow:"0 4px 0 rgba(0,0,0,0.35)" }}>
                   DRAFT
                 </button>
               </Magnet>
             </div>
-            <div className="c" style={{ fontSize:12, color:"#d4a5a8", marginTop:10 }}>
-              Spin: take what the reel gives you. Draft: five draws per pick on a 50-credit budget.
+            <div className="c" style={{ fontSize:12, color:"#e7c8ca", marginTop:12 }}>
+              Spin gives you one fighter at a time. Draft lets you choose from five with 50 credits for your team.
             </div>
           </div>
         </SpotlightCard>
@@ -2120,7 +2132,7 @@ function RoleSlot({ role, member, active, onClick, disabled, live=null, preview=
               <TierBadge tier={member.character.tier} small />
               <span className="c" style={{ fontWeight:700, fontSize:16, color:"#f5f5f4" }}>{member.character.name}</span>
             </span>
-            <span className="a" style={{ fontSize:22, color:fitColor }}>{seat}</span>
+            <span className="a" style={{ fontSize:22, color:fitColor }}><small className="c">Rating </small>{seat}</span>
           </div>
           <div style={{ marginTop:2, marginBottom:4 }}>
             <div className="c" style={{ fontSize:11, fontWeight:700, color:fitColor, textTransform:"uppercase", letterSpacing:"0.05em", marginBottom:2 }}>{fit.label}</div>
@@ -2136,7 +2148,7 @@ function RoleSlot({ role, member, active, onClick, disabled, live=null, preview=
         <div style={{ marginTop:6 }}>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", gap:8 }}>
             <span className="c" style={{ fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.05em", color: preview.tone==="great"?"#22c55e":preview.tone==="good"?"#eab308":"#ef4444" }}>{preview.label}</span>
-            <span className="a" style={{ fontSize:20, color: preview.best ? "#4ade80" : "#e7e5e4" }}>+{preview.gain}</span>
+            <span className="a" style={{ fontSize:20, color: preview.best ? "#4ade80" : "#e7e5e4" }}><small className="c">Team </small>+{preview.gain}</span>
           </div>
           {preview.unlocks.length > 0 && <div className="c" style={{ fontSize:11, color:"#fbbf24", fontWeight:700, marginTop:2 }}>Switches on {preview.unlocks.join(", ")}</div>}
           {preview.best && <div className="c" style={{ fontSize:10, color:"#4ade80", textTransform:"uppercase", letterSpacing:"0.12em", marginTop:2 }}>Best seat</div>}
@@ -2377,7 +2389,7 @@ function ClimbResult({ team, onReplay, replayLabel }) {
 
   return (
     <div ref={resRef} style={{ maxWidth:640, margin:"0 auto" }}>
-      <SupportPopup variant="run" />
+      {loadProfile().runs >= 3 && <SupportPopup variant="run" />}
       <div className="slam" style={{ position:"relative", overflow:"hidden", borderRadius:16, padding:32, marginBottom:20,
         border: champion?`1px solid ${RED}`:"1px solid rgba(255,255,255,0.12)",
         background: champion?"linear-gradient(160deg,#2a1608,#0b0c10 60%)":"linear-gradient(160deg,#17181d,#0b0c10 60%)" }}>
@@ -2587,7 +2599,7 @@ function SpinStage({
                       <span style={{ display:"flex", alignItems:"center", gap:6 }}>
                         <span style={{ height:8, width:8, borderRadius:99, background:r.color, flexShrink:0 }} />
                         <span style={{ fontWeight:700, fontSize:15, color:"#f5f5f4", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", flex:1, minWidth:0 }}>{r.name}</span>
-                        {pv && <span className="a" style={{ fontSize:16, color: pv.best ? "#4ade80" : "#e7e5e4", flexShrink:0 }}>+{pv.gain}</span>}
+                        {pv && <span className="a" style={{ fontSize:16, color: pv.best ? "#4ade80" : "#e7e5e4", flexShrink:0 }}>Team +{pv.gain}</span>}
                       </span>
                       <span style={{ display:"block", fontSize:11, fontWeight:700, color:fc, textTransform:"uppercase", letterSpacing:"0.05em", marginTop:3 }}>
                         {f.label}{activeChar.role === r.id && !/signature/i.test(f.label) ? " · ★" : ""}
@@ -2733,12 +2745,12 @@ function useReel(seedBase) {
 
 // ─── SPIN MODE ───────────────────────────────────────────────────────────────
 // Spin → 1 character → take it (place) or spin again.
-function SpinMode() {
-  const [seed] = useState(() => (Math.random()*1e9)|0);
-  const [team, setTeam] = useState({});          // roleId -> {character, roleId}
-  const [spinCount, setSpinCount] = useState(0);
-  const [rerollsUsed, setRerollsUsed] = useState(0);
-  const [current, setCurrent] = useState(null);
+function SpinMode({initial}) {
+  const [seed] = useState(() => initial.seed ?? ((Math.random()*1e9)|0));
+  const [team, setTeam] = useState(initial.team ?? {});          // roleId -> {character, roleId}
+  const [spinCount, setSpinCount] = useState(initial.spinCount ?? 0);
+  const [rerollsUsed, setRerollsUsed] = useState(initial.rerollsUsed ?? 0);
+  const [current, setCurrent] = useState(initial.current ?? null);
   const [phase, setPhase] = useState("play");
   const { spinning, reelFace, settleKey, run } = useReel(seed);
 
@@ -2761,7 +2773,7 @@ function SpinMode() {
   }
   function discardAndReroll() {
     if (!current || spinning) return;
-    if (rerollsUsed >= MAX_REROLLS) return;       // hard cap on discards
+    if (rerollsUsed >= MAX_REROLLS) return;
     // The fighter being thrown away is left out, so a reroll is never wasted on the same one.
     const pool = CHARACTERS.filter((c) => !takenIds.includes(c.id) && c.id !== current.id);
     setRerollsUsed((r) => r + 1);
@@ -2779,6 +2791,7 @@ function SpinMode() {
   }
   function reset() { setTeam({}); setCurrent(null); setSpinCount(0); setRerollsUsed(0); setPhase("play"); }
 
+  const status = useSoloSave("spin", {seed, team, current, spinCount, rerollsUsed}, spinning, phase);
   if (phase === "done") return <ClimbResult team={finalTeam} onReplay={reset} replayLabel="NEW SPIN" />;
 
   const reelArea = (
@@ -2835,6 +2848,7 @@ function SpinMode() {
 
   return (
     <>
+      {status}
       <SpinStage
         title="Spin Mode" subtitle="One fighter per spin — take it or risk another."
         team={team} activeChar={current} onPlace={placeInto}
@@ -2851,14 +2865,14 @@ function SpinMode() {
 
 // ─── DRAFT MODE ──────────────────────────────────────────────────────────────
 // Spin → 5 options under a credit budget → pick one → place. 1 reroll.
-function DraftMode() {
-  const [seed, setSeed] = useState(() => (Math.random()*1e9)|0);
-  const [team, setTeam] = useState({});           // roleId -> {character, roleId}
-  const [spinCount, setSpinCount] = useState(0);
-  const [options, setOptions] = useState(null);   // array of 5 chars, or null
-  const [current, setCurrent] = useState(null);   // the picked-from-options char awaiting placement
-  const [rerollsUsed, setRerollsUsed] = useState(0);
-  const [rerollNonce, setRerollNonce] = useState(0);
+function DraftMode({initial}) {
+  const [seed, setSeed] = useState(() => initial.seed ?? ((Math.random()*1e9)|0));
+  const [team, setTeam] = useState(initial.team ?? {});           // roleId -> {character, roleId}
+  const [spinCount, setSpinCount] = useState(initial.spinCount ?? 0);
+  const [options, setOptions] = useState(initial.options ?? null);   // array of 5 chars, or null
+  const [current, setCurrent] = useState(initial.current ?? null);   // the picked-from-options char awaiting placement
+  const [rerollsUsed, setRerollsUsed] = useState(initial.rerollsUsed ?? 0);
+  const [rerollNonce, setRerollNonce] = useState(initial.rerollNonce ?? 0);
   const [phase, setPhase] = useState("play");
   const { spinning, reelFace, settleKey, run } = useReel(seed);
 
@@ -2909,7 +2923,7 @@ function DraftMode() {
   }
   function reroll() {
     if (!options || spinning) return;
-    if (rerollsUsed >= MAX_REROLLS) return;      // hard cap: exactly 1 reroll, no exceptions
+    if (rerollsUsed >= MAX_REROLLS) return;
     const pool = CHARACTERS.filter((c) => !takenIds.includes(c.id));
     const n = rerollNonce + 1;
     setRerollsUsed((r) => r + 1);                 // functional update — no stale closure
@@ -2917,7 +2931,18 @@ function DraftMode() {
     // The old five go at once. Left on screen they stayed tappable while the reel spun,
     // and picking one handed the player a second set of options drawn against stale state.
     setOptions(null);
-    run(pool, () => setOptions(drawAffordable(pool, seed ^ (spinCount*2654435761) ^ (n*40503))));
+    run(pool, () => {
+      const next = drawAffordable(pool, seed ^ (spinCount*2654435761) ^ (n*40503));
+      // If the same five appear again, keep one
+      // affordable choice and swap another card for a previously unseen one.
+      if (next.every(c => options.includes(c))) {
+        const fresh = pool.filter(c => !options.includes(c));
+        const keep = next.find(canAfford);
+        const replace = next.findIndex(c => c !== keep);
+        next[replace] = fresh.find(canAfford) || fresh[0];
+      }
+      setOptions(next);
+    });
   }
   function choose(c) {
     if (spinning || !canAfford(c)) return; // reserve-aware guard
@@ -2936,6 +2961,7 @@ function DraftMode() {
     setRerollsUsed(0); setRerollNonce(0); setPhase("play");
   }
 
+  const status = useSoloSave("draft", {seed, team, current, spinCount, rerollsUsed, options, rerollNonce}, spinning, phase);
   if (phase === "done") return <ClimbResult team={finalTeam} onReplay={reset} replayLabel="NEW DRAFT" />;
 
   const budgetLeftForPick = BUDGET - placed.reduce((s,x)=>s+x.cost,0);
@@ -2974,7 +3000,7 @@ function DraftMode() {
               const leftAfter = budgetLeftForPick - c.cost;
               return (
                 <button key={c.id} onClick={()=>choose(c)} disabled={tooPricey} className={`${tooPricey?"":"hov"} draftOption`}
-                  style={{ textAlign:"left", padding:"10px 12px", borderRadius:9, cursor:tooPricey?"not-allowed":"pointer", color:"#e7e5e4",
+                  style={{ "--tier":TIER_COLOR[c.tier], textAlign:"left", padding:"10px 12px", borderRadius:9, cursor:tooPricey?"not-allowed":"pointer", color:"#e7e5e4",
                     border:"1px solid rgba(255,255,255,0.12)", background: tooPricey?"rgba(255,255,255,0.02)":"rgba(255,255,255,0.05)", opacity:tooPricey?0.5:1 }}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:10 }}>
                     <div style={{ minWidth:0 }}>
@@ -3055,8 +3081,9 @@ function DraftMode() {
 
   return (
     <>
+      {status}
       <SpinStage
-        title="Draft Mode" subtitle="Spin for five, pick one, place it." accent="#3b82f6"
+        title="Draft Mode" subtitle="Pick one fighter, then choose a role." accent="#3b82f6"
         hud={<div style={{ marginTop:10 }}>
           <div className="c" style={{ display:"flex", justifyContent:"space-between", fontSize:12, letterSpacing:"0.06em", textTransform:"uppercase", color:"#93c5fd", marginBottom:4 }}><span>Budget</span><span>{remaining} / {BUDGET} cr</span></div>
           <div style={{ height:7, borderRadius:99, background:"rgba(255,255,255,0.10)", overflow:"hidden" }}><div style={{ width:`${Math.max(0, Math.min(100, (remaining / BUDGET) * 100))}%`, height:"100%", background:"#3b82f6", borderRadius:99, transition:"width .3s" }} /></div>
