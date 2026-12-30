@@ -1715,7 +1715,7 @@ function Home({ setMode, startSolo }) {
 
   return (
     <div ref={root} className="hub" style={{ position:"relative", paddingBottom:96 }}>
-
+      <SupportPopup variant="entry" />
       <style>{`
         @keyframes hubDriftA{0%,100%{transform:translate(-8%,-6%) scale(1)}50%{transform:translate(10%,8%) scale(1.15)}}
         @keyframes hubDriftB{0%,100%{transform:translate(8%,6%) scale(1.1)}50%{transform:translate(-10%,-8%) scale(.95)}}
