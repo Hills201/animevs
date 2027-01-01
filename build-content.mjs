@@ -141,7 +141,7 @@ footer.site .links{display:flex;gap:6px 18px;flex-wrap:wrap;margin-bottom:12px}f
 @media(max-width:560px){body{font-size:16px}h2{font-size:25px}th,td{padding:8px 9px;font-size:14px}}
 `;
 
-const NAV = [["/guides", "Guides"], ["/characters", "Characters"], ["/about", "About"]];
+const NAV = [["/insights", "Insights"], ["/guides", "Guides"], ["/characters", "Characters"], ["/about", "About"]];
 // [path, link text] for the "More guides" list under every guide. Filled in from GUIDES below.
 const GUIDE_LINKS = [];
 const headProblems = [];   // titles and descriptions search engines would truncate; reported together at the end
@@ -151,11 +151,12 @@ function adUnit() {
 }
 // Dates shown under each page title. Bump a page's date when you change its writing.
 const PAGE_DATES = {
-  "/guides": "28 November 2026", "/guides/how-to-play": "28 November 2026", "/guides/scoring": "28 November 2026",
-  "/guides/counters": "28 November 2026", "/guides/ladder": "28 November 2026", "/guides/budget-strategy": "28 November 2026",
-  "/guides/tier-list": "28 November 2026", "/guides/synergy": "28 November 2026", "/guides/auction-strategy": "28 November 2026",
-  "/guides/first-run": "28 November 2026", "/guides/common-mistakes": "28 November 2026", "/guides/daily-strategy": "28 November 2026", "/guides/design-notes": "28 November 2026",
-  "/characters": "28 November 2026", "/updates": "28 November 2026", "/about": "28 November 2026", "/contact": "28 November 2026",
+  "/": "1 January 2027", "/insights": "1 January 2027",
+  "/guides": "1 January 2027", "/guides/how-to-play": "28 November 2026", "/guides/scoring": "30 December 2026",
+  "/guides/counters": "28 November 2026", "/guides/ladder": "30 December 2026", "/guides/budget-strategy": "30 December 2026",
+  "/guides/tier-list": "30 December 2026", "/guides/synergy": "30 December 2026", "/guides/auction-strategy": "30 December 2026",
+  "/guides/first-run": "30 December 2026", "/guides/common-mistakes": "30 December 2026", "/guides/daily-strategy": "28 November 2026", "/guides/design-notes": "1 January 2027",
+  "/characters": "30 December 2026", "/updates": "1 January 2027", "/about": "28 November 2026", "/contact": "28 November 2026",
 };
 // noindex: an error page. It gets no canonical URL, no ad script, and stays out of the sitemap.
 const isoDate = (d) => { const t = new Date(d + " UTC"); return Number.isNaN(t.getTime()) ? "" : t.toISOString().slice(0, 10); };
@@ -200,7 +201,7 @@ ${SITE.adClient && !noindex ? `<script async src="https://pagead2.googlesyndicat
 ${body}
 </div></main>
 <footer class="site"><div class="wrap${wide ? " wide" : ""}">
-<div class="links"><a href="/">Play</a><a href="/guides">Guides</a><a href="/characters">Characters</a><a href="/updates">Updates</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/contact">Contact</a></div>
+<div class="links"><a href="/">Play</a><a href="/insights">Insights</a><a href="/guides">Guides</a><a href="/characters">Characters</a><a href="/updates">Updates</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="/contact">Contact</a></div>
 <div>${SITE.name} is a free, independent fan project. Character names and series belong to their respective creators and rights holders; this site is not affiliated with or endorsed by any of them. Ratings and rules are the game's own and are not official.</div>
 </div></footer>
 </body></html>`;
@@ -252,6 +253,7 @@ shell({
   body: `${crumbs(["/", "Home"], [null, "Guides"])}
 <h1>animeVS guides</h1>
 <p class="lede">animeVS looks simple, since you pick seven fighters and put them in seven roles, but there is a lot of arithmetic underneath. These guides explain it, using the game's own live data so the numbers always match what you see in play.</p>
+<div class="box"><a href="/insights"><b>AnimeVS Insights</b></a> · See a 30-credit ladder clear and try four different picks in the final fight.</div>
 <h2>All guides</h2>
 <div class="cards">${GUIDES.map(([h, t, d]) => `<a class="card" href="${h}"><h3>${t}</h3><p>${d}</p></a>`).join("")}
 <a class="card" href="/characters"><h3>Character database</h3><p>All ${CHARACTERS.length} fighters across ${SERIES.length} series with tier, rating, cost, tags, signature role and ability. Searchable.</p></a></div>
@@ -1179,7 +1181,7 @@ ${adUnit()}
 <p>The live Auction applies the same thinking to two players. Each player must keep $1 back for every seat still to fill after the one being bid on, so nobody can be bid out of a full team. If a rival cannot afford to raise, the lot sells immediately. And if ${AUCTION_MAX_DRY} lots in a row go unsold, the remaining seats are filled from the cheapest unclaimed fighters, handed out one at a time, turn about, so neither player takes all the better ones.</p>
 <p>The room itself is built so that two people acting in the same instant cannot corrupt it. Every action is checked against the exact state it was based on, so exactly one of two simultaneous bids lands and the other player sees the new price.</p>
 <h2>A ladder tested against luck</h2>
-<p>The rival squads are scaled from ×${Math.min(...boosts).toFixed(2)} on rung 1 to ×${Math.max(...boosts).toFixed(2)} at the top. Those numbers are held in place by the automated balance tests the game ships with. Well over a thousand random teams are sent up the ladder and fewer than one in twenty may clear it, while a carefully built team must still be able to reach the top. A gentler ladder, with every rung reduced by 7%, was tried briefly and reversed the same day, so the rungs carry their original strengths.</p>
+<p>The rival squads are scaled from ×${Math.min(...boosts)} on rung 1 to ×${Math.max(...boosts).toFixed(2)} at the top. Those numbers are held in place by the automated balance tests the game ships with. Well over a thousand random teams are sent up the ladder and fewer than one in twenty may clear it, while a carefully built team must still be able to reach the top. On 30 December we gave each rival seven distinct roles and adjusted each multiplier to account for its squad. A lower multiplier can still produce a tougher fight. <a href="/insights#study">Compare the results across 1,000 squads</a>.</p>
 <h2>The Daily puzzle's clues</h2>
 <p>The Daily shows ${FACTS.COLUMNS.length} clues and used to have a seventh, the animation studio. It was removed for two reasons. It is trivia about the production rather than something a viewer knows about the character, and with it the puzzle became noticeably too easy. Gender stayed in even though most of the roster shares one value, because on the days it does not match it narrows the field sharply. Hair colour is always the character's first appearance, so the answer does not depend on which arc you are thinking of.</p>
 <p>The order of answers is fixed rather than reshuffled each cycle. Reshuffling sounds fairer, but it allows the same fighter to turn up at the end of one cycle and the start of the next, a few days apart.</p>
@@ -1230,9 +1232,65 @@ ${GUIDES.map(([h, l]) => `<li><a href="${h}">${esc(l)}</a></li>`).join("\n")}
 // ════════════════════════════════════════════════════════════════════════════
 // sitemap + robots
 // ════════════════════════════════════════════════════════════════════════════
+
+// Frozen editorial results from the 30 Dec builds. Do not silently update historical numbers with live roster edits.
+{
+  const results = [
+    [1000,960,887,714,562,32,72,11,1,0],
+    [1000,984,914,794,649,429,258,121,45,3],
+    [1000,1000,1000,999,994,951,897,802,645,174]
+  ];
+  const rivals = ["The Hashira","Hero Association","Magic Knights","The Sins","The Nen Masters","Cursed Elite","Soul Society","Leaf Legends","The Yonko","Gods of Destruction"];
+  const margins = [243,184,142,151,134,97,83,73,15,1];
+  const bars = (n,i) => `<div style="min-width:64px;font-variant-numeric:tabular-nums">${(n/10).toFixed(1)}%<div style="height:5px;background:#303039;border-radius:5px"><div style="height:100%;width:${n/10}%;background:${["#aaa6a5","#fc8585","#5ee4bf"][i]};border-radius:5px"></div></div></div>`;
+  shell({
+    file:"insights.html",canonical:"/insights",active:"/insights",
+    title:"AnimeVS Insights | The 30-credit ladder clear",
+    description:"See how a 30-credit team beat all ten rivals by a single point at the top. Compare four Damage picks and explore 10,000 matchups before and after the patch.",
+    body:`${crumbs(["/", "Home"], [null,"Insights"])}
+<h1>AnimeVS Insights</h1>
+<p class="lede">Can you beat all ten rivals with 20 credits left over? We found a squad that won the last fight 913 to 912. Then we spent seven more credits on its Damage slot and lost.</p>
+<p class="muted small">December balance study · Simulated battles using the 30 December 2026 rules. These results describe a fixed version of the game and may change in later updates.</p>
+<nav aria-label="In this study"><a href="#build">The team</a> · <a href="#swap">Test a swap</a> · <a href="#study">10,000 matchups</a> · <a href="#roles">Role changes</a> · <a href="#method">Method</a></nav>
+<h2 id="build">The 30-credit clear</h2>
+<p>Start with the three friends from Shiganshina. Eren, Armin and Mikasa form three distinct pairs, worth 36 points together. Add Zeke and his bond with Eren brings the total to 48. That gives four of the seven seats a purpose before you look at the opposition.</p>
+${table(["Role","Fighter","Credits"],[["Captain","Eren (Titan)",8],["Vice-Captain","Zeke",4],["Tank","Armin",4],["Damage","Mikasa",3],["Support","Giyu",7],["Support II","Beam",2],["Healer","Olivier",2]])}
+<p>Olivier in Healer looks odd. She gets just 66 placement points there, but the team can keep Giyu in Support and Beam in Support II. With two credits left for this seat, that compromise works. It also makes the build fragile.</p>
+<details class="box"><summary style="cursor:pointer"><b>See all ten winning margins</b></summary>
+${table(["Rung","Rival","Points ahead"],rivals.map((name,i)=>[i+1,name,"+"+margins[i]]))}
+</details>
+<p>Against the Gods of Destruction, the team scored 712 base points, 105 from counters, 48 from bonds and 48 from combos. Hit and Run, Final Forms, Undying and Colossi all activated. Losing even a small bonus here could cost the run.</p>
+<h2 id="swap">Change one pick</h2>
+<p>Keep the other six seats fixed. Which Damage pick would you take into the last fight? Open each result to compare. Only Mikasa keeps this team within the 30-credit challenge. All four fit the usual 50-credit budget.</p>
+${[
+  ["Mikasa",77,30,"913–912","Win by 1","Her two bonds keep 24 points on the board. Four mobility tags trigger Hit and Run."],
+  ["Goku",96,37,"910–917","Lose by 7","Base rises by 27, but you lose 24 in bonds and six net combo points. The rival also gains five. On rung nine this swap actually increases the lead from 15 to 17."],
+  ["Asta",96,37,"912–912","Tie, advance","Asta has the same rating and price as Goku. He keeps Hit and Run and the team earns 52 combo points. A rounded tie advances you on the solo ladder."],
+  ["Saitama",99,38,"928–912","Win by 16","Here the upgrade pays off. You keep all four combos, gain 34 base points and add five counter points. That more than covers the lost bonds."]
+].map(([name,rating,cost,score,outcome,why])=>`<details class="box"><summary style="cursor:pointer"><b>${name}</b> · Rating ${rating} · Team cost ${cost}</summary><h3>${score} · ${outcome}</h3><p>${why}</p></details>`).join("")}
+<p><b>Try this on your next draft.</b> When a higher-rated pick appears, count the pairs and combo thresholds that depend on your other choices. If two players complete the same role, check what each does to the rival’s counters too. The <a href="/guides/counters">counter guide</a> explains both sides of that calculation.</p>
+<h2 id="study">Where the ladder changed</h2>
+<p>We tested 1,000 squads against each of the ten rivals. We ran those same 10,000 matchups three ways. First we used the previous rules and random roles. Then we kept those roles and applied the December update. Finally we reassigned the same fighters to maximise their combined placement scores under the updated rules.</p>
+<p>On the old ladder, 32 squads beat Cursed Elite while 72 beat the next rival, Soul Society. The patch put those fights in a more natural order. With the same random placements, 429 beat Cursed Elite and 258 beat Soul Society.</p>
+<p class="small muted">Each row tests all 1,000 teams independently, even if they lost an earlier fight. The percentages show wins against that rival. They do not measure how many players reached it.</p>
+${table(["Rival","Before","After","After + best fit"],rivals.map((name,i)=>[name,...results.map((col,j)=>bars(col[i],j))]))}
+<p>For a more realistic measure of progress we also stopped each run at its first loss. Average rungs cleared rose from <b>4.19 to 5.16</b> after the patch, then to <b>8.43</b> when we optimised placement. The final rival still beat 826 of the 1,000 optimised squads in direct tests.</p>
+<h2 id="roles">A 33-credit role puzzle</h2>
+<p>One team lost to Hero Association by six. With different seats it won that fight by 130 and reached the final rival. This was the biggest improvement we saw, so treat it as a puzzle rather than a typical gain. Before opening the solution, decide which of these seven should take Captain and which should move to Healer.</p>
+<details class="box"><summary style="cursor:pointer">Eren, Levi, Beam, Zeke, Historia, Android 18 and Tsunade</summary>
+${table(["Fighter","Original","Reassigned","Seat gain"],[["Eren (Titan)","Damage","Captain","+20"],["Levi","Support","Vice-Captain","+20"],["Beam","Captain","Support","+25"],["Zeke","Healer","Tank","+5"],["Historia","Tank","Support II","+20"],["Android 18","Vice-Captain","Damage","+25"],["Tsunade","Support II","Healer","+25"]])}
+<p>Those moves add 140 placement points. The fight margin moves by 136 because placement also affects ability interactions. The reassigned team beats the Yonko by three, then loses the final fight by 46.</p></details>
+<h2 id="method">How we tested it</h2>
+<p>We compared revisions <code>40294ad</code> and <code>d7fac8d</code>. For each seat we drew a fighter uniformly from the remaining affordable roster and then a random unused role. Each pick used the higher of its two prices with two credits reserved for every unfilled seat. We restarted incomplete draws. This kept the same seven eligible under both budgets.</p>
+<p>For reproducibility we started at seed 20261230. Each draw updates the seed to (1664525 × seed + 1013904223) modulo 2³². We divide by 2³², multiply by the remaining list length and round down, keeping roster and role order. Best fit uses the game’s one-to-one role assignment and ignores opponent-specific effects when choosing seats.</p>
+<p>The separate 30-credit challenge used a search that tried replacing one fighter at a time, retaining teams whose smallest winning margin held or improved. It demonstrates one possible lineup. It cannot tell us how often a five-option Draft will offer those picks. The patch also changed several rules at once, so the comparison cannot isolate the effect of a single ability.</p>
+<p><a class="cta" href="/">Play a run</a> &nbsp; <a href="/guides/first-run">Walk through a first draft</a> · <a href="/updates">Read the patch notes</a></p>`
+  });
+}
+
 if (headProblems.length) { console.error("build-content: fix these before the pages can be built:\n  " + headProblems.join("\n  ")); process.exit(1); }
 const urls = ["/", ...written.map((w) => w.canonical)];
-fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => { const w = written.find((x) => x.canonical === u); const mod = u === "/" ? isoDate(SITE.updated) : w && w.lastmod; return `  <url><loc>${SITE.url}${u}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ""}</url>`; }).join("\n")}\n</urlset>\n`);
+fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => { const w = written.find((x) => x.canonical === u); const mod = u === "/" ? isoDate(PAGE_DATES["/"]) : w && w.lastmod; return `  <url><loc>${SITE.url}${u}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ""}</url>`; }).join("\n")}\n</urlset>\n`);
 fs.writeFileSync(path.join(OUT, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}/sitemap.xml\n`);
 
 const total = written.reduce((s, w) => s + w.words, 0);
