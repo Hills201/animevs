@@ -1,3 +1,4 @@
+import Community, {pageOnly, usePlaySession} from "./Community.jsx";
 import { ResumeRuns, Skyline, loadSolo, useSoloSave } from "./Solo.jsx";
 import React, { useState, useMemo, Suspense, lazy } from "react";
 import { dayNumber, GUESSES as DAILY_GUESSES } from "./dailyClock.js";
@@ -1053,7 +1054,7 @@ export default function App() {
       </div>
       {feedbackOpen && <FeedbackModal currentMode={mode} onClose={() => setFeedbackOpen(false)} />}
       {guideOpen && <SystemGuideModal onClose={() => setGuideOpen(false)} />}
-      {idle && <Suspense fallback={null}><Analytics /><SpeedInsights /></Suspense>}
+      {idle && <Suspense fallback={null}><Analytics beforeSend={pageOnly} /><SpeedInsights beforeSend={pageOnly} /></Suspense>}
     </div>
   );
 }
@@ -1798,6 +1799,7 @@ function Home({ setMode, startSolo }) {
 
         <nav aria-label="Explore AnimeVS" className="c" style={{display:"flex",flexWrap:"wrap",gap:"8px 17px",margin:"0 2px 16px",fontSize:16,fontWeight:700}}>
           <a href="/insights" style={{color:"#fca5a5"}}>Insights</a>
+          <a href="#community" style={{color:"#e7e5e4"}}>Community</a>
           <a href="/insights#build" style={{color:"#e7e5e4"}}>30-credit team</a>
           <a href="/guides/how-to-play" style={{color:"#e7e5e4"}}>How to play</a>
           <a href="/updates" style={{color:"#e7e5e4"}}>Updates</a>
@@ -1949,7 +1951,7 @@ function Home({ setMode, startSolo }) {
             <div className="c" style={{fontSize:16,color:"#fca5a5",marginTop:12,fontWeight:700}}>See the team and test a swap →</div>
           </a>
           <nav aria-label="Featured guides" style={{display:"flex",flexWrap:"wrap",gap:"12px 20px",margin:"14px 0"}}>
-            {[["/guides/first-run","Your first draft"],["/guides/budget-strategy","Budget picks"],["/guides/ladder","Rival squads"],["/guides","All guides →"]].map(([url,label])=><a className="c" key={url} href={url} style={{fontSize:16,color:"#e7e5e4",textUnderlineOffset:4}}>{label}</a>)}
+            {[["/insights/draft-strategy","New · 1,500 drafts"],["/guides/first-run","Your first draft"],["/guides/budget-strategy","Budget picks"],["/guides/ladder","Rival squads"],["/guides","All guides →"]].map(([url,label])=><a className="c" key={url} href={url} style={{fontSize:16,color:"#e7e5e4",textUnderlineOffset:4}}>{label}</a>)}
           </nav>
         </section>
         {/* record */}
@@ -1969,6 +1971,7 @@ function Home({ setMode, startSolo }) {
 
         </section>
 
+        <Community />
         {/* spotlight */}
         <section data-reveal>
         <HubSectionTitle right={<a href="/characters" className="c" style={{ fontSize:13, color:"#fca5a5", textDecoration:"none", fontWeight:700 }}>All {CHARACTERS.length} fighters →</a>}>Fighter of the week</HubSectionTitle>
@@ -2482,6 +2485,11 @@ function ClimbResult({ team, onReplay, replayLabel }) {
           </div>
         </div>
       </div>
+      <nav aria-label="Advice for your next run" className="c" style={{display:"flex",flexWrap:"wrap",gap:14,marginBottom:18,fontSize:16}}>
+        <a style={{color:"#fca5a5"}} href={"/guides/ladder#rung-"+Math.min(reached+1,LADDER.length)}>{champion?"Review the final squad":"Scout "+LADDER[reached]?.title}</a>
+        <a style={{color:"#fca5a5"}} href={replayLabel==="NEW DRAFT"?"/insights/draft-strategy":"/guides/synergy"}>{replayLabel==="NEW DRAFT"?"Compare three draft strategies":"Find synergy pairs"}</a>
+        <a style={{color:"#fca5a5"}} href="/guides/counters">Check counters</a>
+      </nav>
       <div className="res-actions" style={{ display:"flex", gap:12, marginBottom:24 }}>
         <button onClick={shareLink} className="c darkBtn" style={{ flex:1, textTransform:"uppercase", letterSpacing:"0.15em", fontSize:14, fontWeight:700, padding:12, borderRadius:10, border:"1px solid rgba(255,255,255,0.15)", background:"rgba(255,255,255,0.05)", color:"#e7e5e4", cursor:"pointer" }}>
           {copied?"✓ Link copied!":"Share result"}
@@ -2863,6 +2871,7 @@ function SpinMode({initial}) {
   }
   function reset() { setTeam({}); setCurrent(null); setSpinCount(0); setRerollsUsed(0); setPhase("play"); }
 
+  usePlaySession("spin", phase==="play", phase==="done");
   const status = useSoloSave("spin", {seed, team, current, spinCount, rerollsUsed}, spinning, phase);
   if (phase === "done") return <ClimbResult team={finalTeam} onReplay={reset} replayLabel="NEW SPIN" />;
 
@@ -3041,6 +3050,7 @@ function DraftMode({initial}) {
     setRerollsUsed(0); setRerollNonce(0); setPhase("play");
   }
 
+  usePlaySession("draft", phase==="play", phase==="done");
   const status = useSoloSave("draft", {seed, team, current, spinCount, rerollsUsed, options, rerollNonce}, spinning, phase);
   if (phase === "done") return <ClimbResult team={finalTeam} onReplay={reset} replayLabel="NEW DRAFT" />;
 

@@ -5,6 +5,10 @@
 // Each entry: [date, title, [items]]. Items may contain simple HTML (<a>, <b>);
 // the home screen strips the tags and shows plain text.
 export const UPDATES = [
+  ["1 January 2027", "Three ways to spend 50 credits", [
+    "Compare three strategies across <a href='/insights/draft-strategy'>1,500 simulated drafts</a>. Find advice for your next opponent on the results screen.",
+    "See your active play time by mode under Community. Sharing session summaries is optional."
+  ]],
   ["1 January 2027", "A ladder clear with 20 credits to spare", [
     "The first <a href='/insights'>AnimeVS Insights study</a> breaks down a 30-credit squad, four Damage picks and 10,000 simulated matchups.",
     "The home screen now features strategy guides and a weekly fighter. A small support banner replaces the welcome dialog."
