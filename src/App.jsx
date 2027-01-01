@@ -38,15 +38,15 @@ const ABILITY_TYPE_LIST = ["copy","seal","reflect","burst","giant_hunter","role_
 // ─── LADDER (10 rungs) ─────────────────────────────────────────────────────
 const LADDER = [
   { rung:1, title:"The Hashira", universe:"Demon Slayer", team:["muzan-demon-slayer","kokushibo-demon-slayer","gyomei-demon-slayer","akaza-demon-slayer","tanjiro-demon-slayer","giyu-demon-slayer","shinobu-demon-slayer"], boost:0.745 },
-  { rung:2, title:"Hero Association", universe:"One Punch Man", team:["saitama-one-punch-man","blast-one-punch-man","garou-one-punch-man","tatsumaki-one-punch-man","boros-one-punch-man","bang-one-punch-man","genos-one-punch-man"], boost:0.79 },
-  { rung:3, title:"Magic Knights", universe:"Black Clover", team:["julius-black-clover","asta-black-clover","yuno-black-clover","noelle-black-clover","yami-black-clover","mereoleona-black-clover","zagred-black-clover"], boost:0.815 },
-  { rung:4, title:"The Sins", universe:"Seven Deadly Sins", team:["escanor-seven-deadly-sins","meliodas-seven-deadly-sins","zeldris-seven-deadly-sins","estarossa-seven-deadly-sins","ban-seven-deadly-sins","merlin-seven-deadly-sins","gowther-seven-deadly-sins"], boost:0.822 },
-  { rung:5, title:"The Nen Masters", universe:"Hunter x Hunter", team:["meruem-hunter-x-hunter","netero-hunter-x-hunter","chrollo-hunter-x-hunter","gon-hunter-x-hunter","feitan-hunter-x-hunter","neferpitou-hunter-x-hunter","hisoka-hunter-x-hunter"], boost:0.87 },
-  { rung:6, title:"Cursed Elite", universe:"Jujutsu Kaisen", team:["sukuna-jujutsu-kaisen","gojo-satoru-jujutsu-kaisen","yuta-jujutsu-kaisen","geto-jujutsu-kaisen","maki-jujutsu-kaisen","hakari-jujutsu-kaisen","todo-jujutsu-kaisen"], boost:0.83 },
-  { rung:7, title:"Soul Society", universe:"Bleach", team:["yhwach-bleach","aizen-bleach","ichigo-bleach","kenpachi-bleach","ulquiorra-bleach","byakuya-bleach","kisuke-bleach"], boost:0.935 },
-  { rung:8, title:"Leaf Legends", universe:"Naruto", team:["naruto-naruto","hashirama-naruto","madara-naruto","obito-naruto","itachi-naruto","tsunade-naruto","minato-naruto"], boost:0.885 },
-  { rung:9, title:"The Yonko", universe:"One Piece", team:["luffy-one-piece","kaido-one-piece","shanks-one-piece","sanji-one-piece","mihawk-one-piece","zoro-one-piece","doflamingo-one-piece"], boost:1.0 },
-  { rung:10, title:"Gods of Destruction", universe:"Dragon Ball", team:["beerus-dragon-ball","goku-dragon-ball","vegeta-dragon-ball","jiren-dragon-ball","broly-dragon-ball","gohan-dragon-ball","cell-dragon-ball"], boost:1.05 },
+  { rung:2, title:"Hero Association", universe:"One Punch Man", team:["saitama-one-punch-man","blast-one-punch-man","garou-one-punch-man","tatsumaki-one-punch-man","boros-one-punch-man","bang-one-punch-man","genos-one-punch-man"], boost:0.80 },
+  { rung:3, title:"Magic Knights", universe:"Black Clover", team:["julius-black-clover","asta-black-clover","yuno-black-clover","noelle-black-clover","yami-black-clover","mereoleona-black-clover","zagred-black-clover"], boost:0.84 },
+  { rung:4, title:"The Sins", universe:"Seven Deadly Sins", team:["escanor-seven-deadly-sins","meliodas-seven-deadly-sins","zeldris-seven-deadly-sins","estarossa-seven-deadly-sins","ban-seven-deadly-sins","merlin-seven-deadly-sins","gowther-seven-deadly-sins"], boost:0.86 },
+  { rung:5, title:"The Nen Masters", universe:"Hunter x Hunter", team:["meruem-hunter-x-hunter","netero-hunter-x-hunter","chrollo-hunter-x-hunter","gon-hunter-x-hunter","feitan-hunter-x-hunter","neferpitou-hunter-x-hunter","hisoka-hunter-x-hunter"], boost:0.915 },
+  { rung:6, title:"Cursed Elite", universe:"Jujutsu Kaisen", team:["sukuna-jujutsu-kaisen","gojo-satoru-jujutsu-kaisen","yuta-jujutsu-kaisen","geto-jujutsu-kaisen","maki-jujutsu-kaisen","hakari-jujutsu-kaisen","todo-jujutsu-kaisen"], boost:0.875 },
+  { rung:7, title:"Soul Society", universe:"Bleach", team:["yhwach-bleach","aizen-bleach","ichigo-bleach","kenpachi-bleach","ulquiorra-bleach","byakuya-bleach","kisuke-bleach"], boost:0.99 },
+  { rung:8, title:"Leaf Legends", universe:"Naruto", team:["naruto-naruto","hashirama-naruto","madara-naruto","obito-naruto","itachi-naruto","tsunade-naruto","minato-naruto"], boost:0.935 },
+  { rung:9, title:"The Yonko", universe:"One Piece", team:["luffy-one-piece","kaido-one-piece","shanks-one-piece","sanji-one-piece","mihawk-one-piece","zoro-one-piece","doflamingo-one-piece"], boost:1.05 },
+  { rung:10, title:"Gods of Destruction", universe:"Dragon Ball", team:["beerus-dragon-ball","goku-dragon-ball","vegeta-dragon-ball","jiren-dragon-ball","broly-dragon-ball","gohan-dragon-ball","cell-dragon-ball"], boost:1.08 },
 ];
 
 // ─── ROLES ─────────────────────────────────────────────────────────────────
@@ -1800,7 +1800,7 @@ function Home({ setMode, startSolo }) {
         <nav aria-label="Explore AnimeVS" className="c" style={{display:"flex",flexWrap:"wrap",gap:"8px 17px",margin:"0 2px 16px",fontSize:16,fontWeight:700}}>
           <a href="/insights" style={{color:"#fca5a5"}}>Insights</a>
           <a href="#community" style={{color:"#e7e5e4"}}>Community</a>
-          <a href="/insights#build" style={{color:"#e7e5e4"}}>30-credit team</a>
+          <a href="/insights#build" style={{color:"#e7e5e4"}}>December team</a>
           <a href="/guides/how-to-play" style={{color:"#e7e5e4"}}>How to play</a>
           <a href="/updates" style={{color:"#e7e5e4"}}>Updates</a>
         </nav>
@@ -1945,9 +1945,9 @@ function Home({ setMode, startSolo }) {
         <section data-reveal aria-label="Featured strategy">
           <HubSectionTitle right={<a className="c" href="/updates" style={{color:"#fca5a5",fontSize:14}}>Latest updates →</a>}>AnimeVS Insights</HubSectionTitle>
           <a href="/insights" className="hubBtn" style={{display:"block",padding:"20px 18px",borderRadius:16,background:"linear-gradient(120deg,#301922,#16151c 75%)",border:"1px solid #743039",color:"#fafaf9",textDecoration:"none"}}>
-            <div className="c" style={{fontWeight:700,color:"#fda4af",fontSize:13,letterSpacing:1.5}}>LADDER STUDY · 10,000 SIMULATED MATCHUPS</div>
+            <div className="c" style={{fontWeight:700,color:"#fda4af",fontSize:13,letterSpacing:1.5}}>DECEMBER LADDER · 10,000 SIMULATED MATCHUPS</div>
             <div className="a" style={{fontSize:28,lineHeight:1.2,margin:"9px 0"}}>Ten wins. Twenty credits left.</div>
-            <div className="c" style={{fontSize:17,lineHeight:1.4,color:"#d6d3d1"}}>A 30-credit squad won the last fight 913–912. Change one pick and see which upgrades cost the win.</div>
+            <div className="c" style={{fontSize:17,lineHeight:1.4,color:"#d6d3d1"}}>On the December ladder, a 30-credit squad won the last fight 913–912. Change one pick and see which upgrades cost the win.</div>
             <div className="c" style={{fontSize:16,color:"#fca5a5",marginTop:12,fontWeight:700}}>See the team and test a swap →</div>
           </a>
           <nav aria-label="Featured guides" style={{display:"flex",flexWrap:"wrap",gap:"12px 20px",margin:"14px 0"}}>
