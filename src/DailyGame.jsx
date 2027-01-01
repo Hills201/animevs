@@ -186,12 +186,13 @@ export default function DailyGame({ characters }) {
   const won = guesses.some((g) => g.id === answer.id);
   const out = !won && guesses.length >= GUESSES;
   const done = won || out;
-  usePlaySession("daily",!done,done);
+  const beginPlay=usePlaySession("daily",!done,done);
   const doneOnLoad = useRef(done);
   // A streak only counts while it is alive: finished today, or yesterday with today still to play.
   const streak = save.lastResultDay === today || save.lastResultDay === today - 1 ? (save.streak || 0) : 0;
 
   const commit = (nextIds) => {
+    beginPlay();
     setGuessIds(nextIds);
     const finishedNow = nextIds[nextIds.length - 1] === answer.id;
     const outNow = !finishedNow && nextIds.length >= GUESSES;

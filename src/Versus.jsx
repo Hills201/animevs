@@ -49,6 +49,16 @@ function genRoomCode() {
 }
 
 const ROOM_MAX_AGE_MS = 2 * 60 * 60 * 1000;
+function rememberRoom(mode,code,created,finished=false){
+  try{
+    if(finished){
+      if(JSON.parse(sessionStorage.getItem("avs-live"))?.code===code)sessionStorage.removeItem("avs-live");
+    }else{
+      const until=(Date.parse(created)||Date.now())+ROOM_MAX_AGE_MS;
+      sessionStorage.setItem("avs-live",JSON.stringify({mode,code,until}));
+    }
+  }catch{}
+}
 
 // ─── SEAT KEYS ───────────────────────────────────────────────────────────────
 // There are no accounts, so a seat is proved with a secret this tab makes up when
@@ -102,9 +112,78 @@ function PresenceDot({ label, ready }) {
 // ─── PVP MODE ────────────────────────────────────────────────────────────────
 // Flow: choose to Host (build first, get code) or Challenge (paste code, build blind),
 // then both teams reveal and higher total wins. Uses spin-to-build for the team.
+// A rematch is a fresh, ordinary room. Broadcast only a room code, never
+// seat keys or rosters. Joining always requires a click and a normal seat check.
+function Rematch({mode,code,seat}) {
+  const host=seat==="a";
+  const [offer,setOffer]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const channel=React.useRef(null);
+  const pending=React.useRef("");
+  function announce(){
+    if(host && pending.current) channel.current?.send({type:"broadcast",event:"offer",payload:{code:pending.current}});
+  }
+  React.useEffect(()=>{
+    const c=supabase.channel("again:"+mode+":"+code);
+    channel.current=c;
+    c.on("broadcast",{event:"offer"},({payload})=>{
+      if(!host && typeof payload?.code==="string" && /^[A-Z2-9]{6}$/.test(payload.code) && payload.code!==code) setOffer(payload.code);
+    }).on("broadcast",{event:"ready"},announce).subscribe(status=>{
+      if(status!=="SUBSCRIBED")return;
+      if(host) announce();
+      else c.send({type:"broadcast",event:"ready",payload:{}});
+    });
+    return ()=>{channel.current=null;supabase.removeChannel(c)};
+  },[mode,code,host]);
+  async function invite(){
+    setBusy(true);setError("");
+    try {
+      for(let n=0;n<4;n++){
+        const next=genRoomCode();
+        const args={p_code:next,p_token:seatKey(mode,next)};
+        if(mode==="auction") args.p_roster=auctionRoster();
+        const {data,error}=await supabase.rpc(mode==="auction"?"auction_new":"blind_create",args);
+        if(data?.seat==="a"){
+          pending.current=next;setOffer(next);announce();return;
+        }
+        forgetSeatKey(mode,next);
+        if(error)break;
+      }
+      setError("Could not create the rematch. Please retry.");
+    }catch{setError("Connection lost. Please retry.")}
+    finally{setBusy(false)}
+  }
+  const href="?room="+offer+(mode==="auction"?"&m=auction":"");
+  return <section className="career c">
+    <b>Rematch</b>
+    {offer ? <>
+      <p>{host?"Invite sent to the results screen. You can also share the room code.":"Rematch invitation"} · {offer}</p>
+      <a className="careerBtn" style={{display:"block",textAlign:"center"}} href={href}>{host?"Enter":"Accept"} rematch</a>
+    </> : host ? <button className="careerBtn" onClick={invite} disabled={busy}>{busy?"Creating room…":"Invite rival to a rematch"}</button> : <p>Stay here to receive a rematch invite from the host.</p>}
+    {error && <p role="alert">{error}</p>}
+  </section>
+}
+
+const blindKey=(code,role)=>"animevs:build:"+code+":"+role;
+function restoreBlind(code,role){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(blindKey(code,role)));
+    if(!saved)return null;
+    const team={},ids=new Set();
+    for(const [roleId,id] of Object.entries(saved.team)){
+      if(!ROLES.some(r=>r.id===roleId)||!byId(id)||ids.has(id))return null;
+      team[roleId]={character:byId(id),roleId};ids.add(id);
+    }
+    if(!Number.isInteger(saved.used)||saved.used<0||saved.used>MAX_REROLLS_SPIN)return null;
+    const current=ids.has(saved.current)||ids.size===ROLES.length?null:byId(saved.current)||null;
+    return {team,current,used:saved.used,count:ids.size+Number(!!current)+saved.used};
+  } catch {return null}
+}
+
 function PvpMode() {
   const [stage, setStage] = useState("menu"); // menu | build | reveal
-  usePlaySession("blind",stage==="build",stage==="reveal");
+  const beginPlay=usePlaySession("blind",stage==="build",stage==="reveal");
   const [oppTeam, setOppTeam] = useState(null); // decoded opponent, set only once both sides have locked
   const [myTeam, setMyTeam] = useState({});     // roleId -> {character, roleId}
   const [pvpLocked, setPvpLocked] = useState(false);
@@ -208,6 +287,7 @@ function PvpMode() {
     setMyTeam(Object.fromEntries(mine.team.map((m) => [m.roleId, m])));
     setOppTeam(theirs.team);
     setRoomError("");
+    rememberRoom("blind",roomCode,null,true);
     setStage("reveal");
   }, [roomCode, roomRole, roomState]);
 
@@ -218,7 +298,7 @@ function PvpMode() {
       const code = genRoomCode();
       const { data, error } = await supabase.rpc("blind_create", { p_code: code, p_token: seatKey("blind", code) });
       if (error) { forgetSeatKey("blind", code); setRoomError(error.message); return; }
-      if (data && data.seat) { enterRoom(code, "a"); return; }
+      if (data && data.seat) { enterRoom(code, "a",data.room?.created_at); return; }
       forgetSeatKey("blind", code);   // that code was already taken: try another
     }
     setRoomError("Couldn't create a room. Please try again.");
@@ -226,11 +306,12 @@ function PvpMode() {
 
   // Take a seat locally. The room code goes in the URL so a reload (or a
   // dropped connection) lands back in the same room, in the same seat.
-  function enterRoom(code, role) {
+  function enterRoom(code, role, created) {
+    rememberRoom("blind",code,created);
     setRoomCode(code);
     setRoomRole(role);
     try { sessionStorage.setItem(`animevs:room-role:${code}`, role); } catch (e) {}
-    try { window.history.replaceState({}, "", `?room=${code}`); } catch (e) {}
+    try { window.history.replaceState(history.state, "", `?room=${code}`); } catch (e) {}
     setStage("build");
   }
 
@@ -253,6 +334,13 @@ function PvpMode() {
     // Coming back after locking: the locked team is private in the database until both
     // players have locked, so this tab keeps its own copy to show.
     const iAmReady = seated.seat === "a" ? seated.room.player_a_ready : seated.room.player_b_ready;
+    if(!iAmReady && hadKey){
+      const saved=restoreBlind(code,seated.seat);
+      if(saved){
+        setMyTeam(saved.team);setCurrent(saved.current);
+        setSpinCount(saved.count);setRerollsUsed(saved.used);
+      }
+    }
     if (iAmReady) {
       let mine = null;
       try { mine = sessionStorage.getItem(`animevs:room-team:${code}`); } catch (e) {}
@@ -260,7 +348,7 @@ function PvpMode() {
       if (locked && locked.team) setMyTeam(Object.fromEntries(locked.team.map((m) => [m.roleId, m])));
       setPvpLocked(true);
     }
-    enterRoom(code, seated.seat);
+    enterRoom(code, seated.seat,data.created_at);
   }
 
   // On mount: if the URL carries a room code (?room=CODE), join that room.
@@ -283,29 +371,35 @@ function PvpMode() {
   const [seenHelp, markSeenHelp] = useSeenModal("animevs_seen_help_pvp");
   const [helpOpen, setHelpOpen] = useState(!seenHelp);
 
-  function spin() {
-    if (current || allFilled) return;
-    const pool = CHARACTERS.filter((c) => !takenIds.includes(c.id));
-    run(pool, () => {
-      const chosen = drawFrom(pool, 1, seed ^ (spinCount*2654435761) ^ (Date.now()&0xffff))[0];
-      setCurrent(chosen); setSpinCount((n)=>n+1);
-    });
+  const [saveFailed,setSaveFailed]=useState(false);
+  function saveBlind(pick,used){
+    const team=Object.fromEntries(Object.entries(myTeam).map(([r,m])=>[r,m.character.id]));
+    try {
+      sessionStorage.setItem(blindKey(roomCode,roomRole),JSON.stringify({team,current:pick?.id,used}));
+    }catch{setSaveFailed(true)}
   }
-  function discardAndReroll() {
-    if (!current || spinning) return;
-    if (rerollsUsed >= MAX_REROLLS) return;
-    // The fighter being thrown away is left out, so a reroll is never wasted on the same one.
-    const pool = CHARACTERS.filter((c) => !takenIds.includes(c.id) && c.id !== current.id);
-    setRerollsUsed((r) => r + 1);
-    setCurrent(null);
-    run(pool, () => {
-      const chosen = drawFrom(pool, 1, seed ^ (spinCount*2654435761) ^ (Date.now()&0xffff))[0];
-      setCurrent(chosen); setSpinCount((n)=>n+1);
-    });
+  React.useLayoutEffect(()=>{
+    if(stage!=="build"||!roomCode||!roomRole||spinning||pvpLocked)return;
+    saveBlind(current,rerollsUsed);
+  },[stage,roomCode,roomRole,spinning,pvpLocked,myTeam,current,rerollsUsed]);
+
+  function draw(discard){
+    if(spinning||allFilled||pvpLocked)return;
+    if(discard ? !current || rerollsUsed>=MAX_REROLLS : !!current)return;
+    beginPlay();
+    const pool=CHARACTERS.filter(c=>!takenIds.includes(c.id)&&c.id!==current?.id);
+    const chosen=drawFrom(pool,1,seed^(spinCount*2654435761)^(Date.now()&0xffff))[0];
+    // Persist the outcome before the reel starts, even on a mid-spin reload.
+    saveBlind(chosen,rerollsUsed+Number(discard));
+    if(discard){setRerollsUsed(r=>r+1);setCurrent(null)}
+    run(pool,()=>{setCurrent(chosen);setSpinCount(n=>n+1)});
   }
-  function placeInto(roleId){ if(!current) return; setMyTeam((t)=>({ ...t, [roleId]:{ character:current, roleId } })); playPlaceTone(); setCurrent(null); }
+  function spin(){draw(false)}
+  function discardAndReroll(){draw(true)}
+  function placeInto(roleId){ if(!current) return; beginPlay(); setMyTeam((t)=>({ ...t, [roleId]:{ character:current, roleId } })); playPlaceTone(); setCurrent(null); }
 
   async function lockIn() {
+    beginPlay();
     const teamArr = ROLES.map((r) => myTeam[r.id]);
     const code = encodeTeam(teamArr);
     if (!code || !roomCode || !roomRole) return;
@@ -314,19 +408,20 @@ function PvpMode() {
     const { data, error } = await supabase.rpc("blind_lock", { p_code: roomCode, p_token: seatKey("blind", roomCode), p_team: code });
     if (error) { setRoomError(error.message); setPvpLocked(false); return; }
     if (!data || !data.room) { setRoomError(NO_SEAT); setPvpLocked(false); return; }
-    try { sessionStorage.setItem(`animevs:room-team:${roomCode}`, code); } catch (e) {}
+    try { sessionStorage.setItem(`animevs:room-team:${roomCode}`, code); sessionStorage.removeItem(blindKey(roomCode,roomRole)); } catch (e) {}
     setPvpLocked(true);
     setRoomState((cur) => (cur && JSON.stringify(cur) === JSON.stringify(data.room) ? cur : data.room));
     // Do not reveal here. The realtime effect waits for BOTH ready flags.
   }
 
   function reset() {
-    try { if (roomCode) { sessionStorage.removeItem(`animevs:room-role:${roomCode}`); sessionStorage.removeItem(`animevs:room-team:${roomCode}`); } } catch (e) {}
+    rememberRoom("blind",roomCode,null,true);
+    try { if (roomCode) { sessionStorage.removeItem(blindKey(roomCode,roomRole)); sessionStorage.removeItem(`animevs:room-role:${roomCode}`); sessionStorage.removeItem(`animevs:room-team:${roomCode}`); } } catch (e) {}
     if (roomCode) forgetSeatKey("blind", roomCode);
     setStage("menu"); setOppTeam(null);
     setMyTeam({}); setCurrent(null); setSpinCount(0); setRerollsUsed(0);
     setRoomCode(""); setRoomRole(null); setRoomState(null); setRoomError(""); setPvpLocked(false);
-    try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {}
+    try { window.history.replaceState(history.state, "", window.location.pathname); } catch (e) {}
   }
 
   // ── MENU: live room only ──
@@ -441,6 +536,7 @@ function PvpMode() {
             {roomError && <div className="c" style={{ marginTop:7, fontSize:12, color:"#f87171" }}>{roomError}</div>}
           </div>
         )}
+        {saveFailed && <p role="alert">This tab cannot save your picks. Keep it open.</p>}
         <SpinStage
           title="Versus — build hidden" subtitle="Your opponent can't see your picks." accent="#a855f7"
           team={myTeam} activeChar={current} onPlace={placeInto}
@@ -495,6 +591,7 @@ function PvpMode() {
         </div>
       )}
 
+      <Rematch mode="blind" code={roomCode} seat={roomRole}/>
       <div style={{ display:"flex", gap:12 }}>
         <button onClick={reset} className="c" style={{ flex:1, textTransform:"uppercase", letterSpacing:"0.15em", fontSize:14, fontWeight:700, padding:12, borderRadius:10, border:"1px solid rgba(255,255,255,0.15)", background:"rgba(255,255,255,0.05)", color:"#e7e5e4", cursor:"pointer" }}>
           New match
@@ -583,7 +680,10 @@ function AuctionMode({ onExit }) {
   const { spinning, reelFace, settleKey, run } = useReel(7);
 
   const s = row ? row.state : null;
-  usePlaySession("auction",!!s && !["lobby","done"].includes(s.phase),s?.phase==="done");
+  React.useEffect(()=>{
+    if(code && s?.phase==="done")rememberRoom("auction",code,null,true);
+  },[code,s?.phase]);
+  const beginPlay=usePlaySession("auction",!!s && !["lobby","done"].includes(s.phase),s?.phase==="done");
   const other = me ? auctionOther(me) : null;
   const key = s ? auctionKey(s) : "";
 
@@ -595,13 +695,14 @@ function AuctionMode({ onExit }) {
 
   // ── entering / leaving a room ──
   function enter(c, role, data) {
+    rememberRoom("auction",c,data.created_at,data.state?.phase==="done");
     rowRef.current = data;
     setRow(data); setCode(c); setMe(role); setErr("");
     let saved = {};
     try { saved = JSON.parse(sessionStorage.getItem(`animevs:auction-team:${c}:${role}`)) || {}; } catch (e) {}
     setPlaced(saved);
     try { sessionStorage.setItem(`animevs:auction-role:${c}`, role); } catch (e) {}
-    try { window.history.replaceState({}, "", `?room=${c}&m=auction`); } catch (e) {}
+    try { window.history.replaceState(history.state, "", `?room=${c}&m=auction`); } catch (e) {}
   }
   function leave() {
     // Once the auction is running, leaving gives up the seat for good and strands the
@@ -609,8 +710,9 @@ function AuctionMode({ onExit }) {
     const live = rowRef.current && !["lobby", "done"].includes(rowRef.current.state.phase);
     if (live && !window.confirm("Leave this auction? You won't be able to rejoin, and your opponent will be left waiting.")) return;
     try { if (code) { sessionStorage.removeItem(`animevs:auction-role:${code}`); sessionStorage.removeItem(`animevs:auction-team:${code}:${me}`); } } catch (e) {}
+    rememberRoom("auction",code,null,true);
     if (code) forgetSeatKey("auction", code);
-    try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {}
+    try { window.history.replaceState(history.state, "", window.location.pathname); } catch (e) {}
     rowRef.current = null;
     setRow(null); setCode(""); setMe(null); setPlaced({}); setErr(""); setOnline(null);
   }
@@ -743,11 +845,13 @@ function AuctionMode({ onExit }) {
   const allPlaced = filled === ROLES.length;
 
   function placeInto(roleId) {
+    beginPlay();
     if (!pendingChar || placed[roleId]) return;
     setPlaced((p) => ({ ...p, [roleId]: pendingChar.id }));
     playPlaceTone();
   }
   function autoPlaceRest() {
+    beginPlay();
     const next = { ...placed };
     for (const w of pendingList) {
       const c = byId(w.id);
@@ -758,13 +862,16 @@ function AuctionMode({ onExit }) {
     setPlaced(next);
   }
   async function bid(amount) {
+    beginPlay();
     const r = await act("bid", Math.floor(amount));
     if (r === "stale" || r === "refused") flash("Too late — the price moved.");
   }
   async function fold() {
+    beginPlay();
     await act("fold");
   }
   async function lockIn() {
+    beginPlay();
     const arr = ROLES.map((r) => myTeam[r.id]);
     if (arr.some((m) => !m)) return;
     const c = encodeTeam(arr);
@@ -901,6 +1008,7 @@ function AuctionMode({ onExit }) {
             </div>
           ))}
         </div>
+        <Rematch mode="auction" code={code} seat={me}/>
         <button onClick={leave} className="c" style={{ width: "100%", textTransform: "uppercase", letterSpacing: "0.15em", fontSize: 14, fontWeight: 700, padding: 12, borderRadius: 10, border: "1px solid rgba(255,255,255,0.15)", background: "rgba(255,255,255,0.05)", color: "#e7e5e4", cursor: "pointer" }}>New auction</button>
       </div>
     );

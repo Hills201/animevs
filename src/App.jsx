@@ -1,3 +1,5 @@
+import {Career, RunBar, ResultCard, fastReel, RoomResume} from "./Career.jsx";
+import {advance, updateCareer, SEASON} from "./progress.js";
 import Community, {pageOnly, usePlaySession} from "./Community.jsx";
 import { ResumeRuns, Skyline, loadSolo, useSoloSave } from "./Solo.jsx";
 import React, { useState, useMemo, Suspense, lazy } from "react";
@@ -37,16 +39,16 @@ const ABILITY_TYPE_LIST = ["copy","seal","reflect","burst","giant_hunter","role_
 
 // ─── LADDER (10 rungs) ─────────────────────────────────────────────────────
 const LADDER = [
-  { rung:1, title:"The Hashira", universe:"Demon Slayer", team:["muzan-demon-slayer","kokushibo-demon-slayer","gyomei-demon-slayer","akaza-demon-slayer","tanjiro-demon-slayer","giyu-demon-slayer","shinobu-demon-slayer"], boost:0.745 },
-  { rung:2, title:"Hero Association", universe:"One Punch Man", team:["saitama-one-punch-man","blast-one-punch-man","garou-one-punch-man","tatsumaki-one-punch-man","boros-one-punch-man","bang-one-punch-man","genos-one-punch-man"], boost:0.80 },
-  { rung:3, title:"Magic Knights", universe:"Black Clover", team:["julius-black-clover","asta-black-clover","yuno-black-clover","noelle-black-clover","yami-black-clover","mereoleona-black-clover","zagred-black-clover"], boost:0.84 },
-  { rung:4, title:"The Sins", universe:"Seven Deadly Sins", team:["escanor-seven-deadly-sins","meliodas-seven-deadly-sins","zeldris-seven-deadly-sins","estarossa-seven-deadly-sins","ban-seven-deadly-sins","merlin-seven-deadly-sins","gowther-seven-deadly-sins"], boost:0.86 },
+  { rung:1, title:"Slayers & Demons", universe:"Demon Slayer", team:["muzan-demon-slayer","kokushibo-demon-slayer","gyomei-demon-slayer","akaza-demon-slayer","tanjiro-demon-slayer","giyu-demon-slayer","shinobu-demon-slayer"], boost:0.745 },
+  { rung:2, title:"Heroes & Monsters", universe:"One Punch Man", team:["saitama-one-punch-man","blast-one-punch-man","garou-one-punch-man","tatsumaki-one-punch-man","boros-one-punch-man","bang-one-punch-man","genos-one-punch-man"], boost:0.80 },
+  { rung:3, title:"Clover Kingdom", universe:"Black Clover", team:["julius-black-clover","asta-black-clover","yuno-black-clover","noelle-black-clover","yami-black-clover","mereoleona-black-clover","zagred-black-clover"], boost:0.84 },
+  { rung:4, title:"Britannia Legends", universe:"Seven Deadly Sins", team:["escanor-seven-deadly-sins","meliodas-seven-deadly-sins","zeldris-seven-deadly-sins","estarossa-seven-deadly-sins","ban-seven-deadly-sins","merlin-seven-deadly-sins","gowther-seven-deadly-sins"], boost:0.86 },
   { rung:5, title:"The Nen Masters", universe:"Hunter x Hunter", team:["meruem-hunter-x-hunter","netero-hunter-x-hunter","chrollo-hunter-x-hunter","gon-hunter-x-hunter","feitan-hunter-x-hunter","neferpitou-hunter-x-hunter","hisoka-hunter-x-hunter"], boost:0.915 },
   { rung:6, title:"Cursed Elite", universe:"Jujutsu Kaisen", team:["sukuna-jujutsu-kaisen","gojo-satoru-jujutsu-kaisen","yuta-jujutsu-kaisen","geto-jujutsu-kaisen","maki-jujutsu-kaisen","hakari-jujutsu-kaisen","todo-jujutsu-kaisen"], boost:0.875 },
   { rung:7, title:"Soul Society", universe:"Bleach", team:["yhwach-bleach","aizen-bleach","ichigo-bleach","kenpachi-bleach","ulquiorra-bleach","byakuya-bleach","kisuke-bleach"], boost:0.99 },
   { rung:8, title:"Leaf Legends", universe:"Naruto", team:["naruto-naruto","hashirama-naruto","madara-naruto","obito-naruto","itachi-naruto","tsunade-naruto","minato-naruto"], boost:0.935 },
-  { rung:9, title:"The Yonko", universe:"One Piece", team:["luffy-one-piece","kaido-one-piece","shanks-one-piece","sanji-one-piece","mihawk-one-piece","zoro-one-piece","doflamingo-one-piece"], boost:1.05 },
-  { rung:10, title:"Gods of Destruction", universe:"Dragon Ball", team:["beerus-dragon-ball","goku-dragon-ball","vegeta-dragon-ball","jiren-dragon-ball","broly-dragon-ball","gohan-dragon-ball","cell-dragon-ball"], boost:1.08 },
+  { rung:9, title:"Grand Line Legends", universe:"One Piece", team:["luffy-one-piece","kaido-one-piece","shanks-one-piece","sanji-one-piece","mihawk-one-piece","zoro-one-piece","doflamingo-one-piece"], boost:1.05 },
+  { rung:10, title:"Cosmic Rivals", universe:"Dragon Ball", team:["beerus-dragon-ball","goku-dragon-ball","vegeta-dragon-ball","jiren-dragon-ball","broly-dragon-ball","gohan-dragon-ball","cell-dragon-ball"], boost:1.08 },
 ];
 
 // ─── ROLES ─────────────────────────────────────────────────────────────────
@@ -796,11 +798,11 @@ function encodeResult(team, reached){
   const bytes=[];
   for (let i=0;i<bits.length;i+=8){ let byte=0; for(let j=0;j<8;j++) byte=(byte<<1)|(bits[i+j]||0); bytes.push(byte); }
   const body=_b64url(bytes);
-  return "R1"+body+_checksum(body);
+  return "R2"+body+_checksum(body);
 }
 function decodeResult(code){
   try{
-    if(!code || code.slice(0,2)!=="R1") return { error:"Not a valid result code" };
+    if(!code || !["R1","R2"].includes(code.slice(0,2))) return { error:"Not a valid result code" };
     const body=code.slice(2,-1), cs=code.slice(-1);
     if(_checksum(body)!==cs) return { error:"Code looks mistyped — check it and try again" };
     const bytes=_unb64url(body);
@@ -812,7 +814,7 @@ function decodeResult(code){
     if(bits.length < base+4) return { error:"Code looks mistyped — check it and try again" };
     let reached=0; for(let b=0;b<4;b++) reached=(reached<<1)|bits[base+b];
     if(reached > LADDER.length) return { error:"Not a valid result code" };
-    return { team, reached };
+    return { team, reached, version:code.slice(0,2) };
   } catch(e){ return { error:"Could not read that code" }; }
 }
 function mulberry32(a) {
@@ -1006,12 +1008,13 @@ const TAG_STYLE = {
 // ─── ROOT ───────────────────────────────────────────────────────────────────
 export default function App() {
   // Open directly into the live PvP room when a room code is present, or into a shared result.
-  const [solo, setSolo] = useState({});
+  const [solo, setSolo] = useState(()=>["spin","draft"].includes(readMode()) ? loadSolo(readMode())||{} : {});
   function startSolo(mode, save) {
     setSolo(save || {});
     setMode(mode);
   }
-  const [mode, setMode] = useState(() => {
+  function readMode() {
+    if (["spin","draft","pvp","daily"].includes(history.state?.avsMode) && !location.search) return history.state.avsMode;
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get("result")) return "result";
@@ -1020,7 +1023,34 @@ export default function App() {
       if (params.has("edit")) return "edit";
     } catch (e) {}
     return null;
-  }); // null | "draft" | "spin" | "pvp" | "daily" | "result" | "edit"
+  }
+  const [mode, changeMode] = useState(readMode);
+  const [visits,setVisits]=useState(null);
+  function setMode(next) {
+    if(next) history.pushState({avsMode:next},"",location.pathname);
+    else if(history.state?.avsMode) { history.back(); return; }
+    else history.replaceState({}, "", location.pathname);
+    changeMode(next);
+  }
+  React.useEffect(()=>{
+    function restore(){
+      const next=readMode();
+      setSolo(["spin","draft"].includes(next)?loadSolo(next)||{}:{});
+      setFeedbackOpen(false);setGuideOpen(false);
+      changeMode(next);
+    }
+    function visit(){
+      if(document.hidden)return;
+      try {
+        const record=advance(JSON.parse(localStorage.getItem("avs-visits")));
+        localStorage.setItem("avs-visits",JSON.stringify(record));setVisits(record);
+      } catch {}
+    }
+    visit();
+    window.addEventListener("popstate",restore);
+    document.addEventListener("visibilitychange",visit);
+    return ()=>{window.removeEventListener("popstate",restore);document.removeEventListener("visibilitychange",visit)};
+  },[]);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [idle, setIdle] = useState(false);
@@ -1036,9 +1066,9 @@ export default function App() {
       <div style={{ position:"relative", maxWidth:1024, margin:"0 auto", padding:"28px 20px 48px" }}>
         {mode !== null && <div style={{ position:"absolute", inset:0, pointerEvents:"none", background:"radial-gradient(circle at 50% 0%, rgba(255,45,53,0.10), transparent 45%)", WebkitMaskImage:"linear-gradient(to right, transparent, #000 18%, #000 82%, transparent)", maskImage:"linear-gradient(to right, transparent, #000 18%, #000 82%, transparent)" }} />}
         <div style={{ position:"relative" }}>
-          <Header mode={mode} onHome={() => { if (mode === "edit" && window.__animevsEditorDirty && !window.confirm("Leave the editor? Your unsaved changes will be lost.")) return; try { window.history.replaceState({}, "", window.location.pathname); } catch (e) {} setMode(null); }} onFeedback={() => setFeedbackOpen(true)} onGuide={() => setGuideOpen(true)} />
+          <Header mode={mode} onHome={() => { if (mode === "edit" && window.__animevsEditorDirty && !window.confirm("Leave the editor? Your unsaved changes will be lost.")) return; setMode(null); }} onFeedback={() => setFeedbackOpen(true)} onGuide={() => setGuideOpen(true)} />
           <main id="main">
-          {mode === null && <Home {...{setMode, startSolo}} />}
+          {mode === null && <Home {...{setMode, startSolo, visits}} />}
           {mode === "draft" && <DraftMode initial={solo} />}
           {mode === "spin" && <SpinMode initial={solo} />}
           <ScreenBoundary resetKey={mode}>
@@ -1666,16 +1696,14 @@ const RANKS = [
   { xp:1000, name:"Master" },
   { xp:1600, name:"Legend" },
 ];
-function emptyProfile() { return { xp:0, runs:0, bestRung:0, champions:0, reachedSum:0, spinRuns:0, draftRuns:0 }; }
+function emptyProfile() { return { seasons:{}, xp:0, runs:0, bestRung:0, champions:0, reachedSum:0, spinRuns:0, draftRuns:0 }; }
 function loadProfile() {
   try { return { ...emptyProfile(), ...(JSON.parse(localStorage.getItem(PROFILE_KEY)) || {}) }; } catch (e) { return emptyProfile(); }
 }
-let _lastRunKey = "";
-function recordRun({ key, reached, champion, kind }) {
-  if (key && key === _lastRunKey) return; // StrictMode / remount guard
-  _lastRunKey = key || "";
+function recordRun({ reached, champion, kind, pairs }) {
   try {
     const p = loadProfile();
+    updateCareer(p,kind,reached,champion,pairs);
     p.runs += 1;
     p.reachedSum += reached;
     p.bestRung = Math.max(p.bestRung, reached);
@@ -1719,7 +1747,7 @@ function HubSectionTitle({ children, right }) {
   );
 }
 
-function Home({ setMode, startSolo }) {
+function Home({ setMode, startSolo, visits }) {
   const [saves] = useState(() => ["spin","draft"].map(mode=>({mode,save:loadSolo(mode)})).filter(s=>s.save));
   function begin(mode) {
     if (saves.some(s=>s.mode===mode) && !window.confirm("Start over? This replaces your saved "+mode+" run.")) return;
@@ -1728,7 +1756,8 @@ function Home({ setMode, startSolo }) {
   const [profile] = useState(loadProfile);
   const [daily] = useState(dailySnapshot);
   const rank = rankFor(profile.xp);
-  const best = Math.min(profile.bestRung, LADDER.length);
+  const season = profile.seasons[SEASON] || {};
+  const best = Math.max(season.spin?.best||0,season.draft?.best||0);
   const champion = best >= LADDER.length;
   const nextRung = champion ? LADDER[LADDER.length - 1] : LADDER[best];
   const nextTeam = nextRung.team.map(byId).filter(Boolean);
@@ -1740,7 +1769,7 @@ function Home({ setMode, startSolo }) {
 
   const tiles = [
     { label:"Runs", num: profile.runs },
-    { label:"Best rung", num: best, suffix: `/${LADDER.length}` },
+    { label:"Best rung", num: profile.bestRung, suffix: `/${LADDER.length}` },
     { label:"Avg rung", num: profile.runs ? profile.reachedSum / profile.runs : 0, decimals: 1 },
     { label:"Crowns", num: profile.champions },
   ];
@@ -1799,6 +1828,7 @@ function Home({ setMode, startSolo }) {
 
         <nav aria-label="Explore AnimeVS" className="c" style={{display:"flex",flexWrap:"wrap",gap:"8px 17px",margin:"0 2px 16px",fontSize:16,fontWeight:700}}>
           <a href="/insights" style={{color:"#fca5a5"}}>Insights</a>
+          <a href="#career" onClick={()=>{document.getElementById("career").open=true}} style={{color:"#fcd34d"}}>Career</a>
           <a href="#community" style={{color:"#e7e5e4"}}>Community</a>
           <a href="/insights#build" style={{color:"#e7e5e4"}}>December team</a>
           <a href="/guides/how-to-play" style={{color:"#e7e5e4"}}>How to play</a>
@@ -1836,7 +1866,7 @@ function Home({ setMode, startSolo }) {
           <Skyline rung={nextRung.rung} />
           <div style={{ position:"relative" }}>
             <div className="c" style={{ fontSize:12, letterSpacing:"0.24em", textTransform:"uppercase", color:"#fecaca", fontWeight:700 }}>
-              {champion ? "The ladder · defend your crown" : firstTime ? "The ladder · start here" : `The ladder · rung ${nextRung.rung} of ${LADDER.length}`}
+              {champion ? "Ladder 2 · defend your crown" : firstTime ? "Ladder 2 · start here" : `Ladder 2 · rung ${nextRung.rung} of ${LADDER.length}`}
             </div>
             <div className="a rivalTitle">{nextRung.title}</div>
             <div className="c" style={{ fontSize:15, color:"#e7c8ca" }}>
@@ -1878,6 +1908,7 @@ function Home({ setMode, startSolo }) {
               </div>
             </div>
 
+            <RoomResume/>
             <ResumeRuns saves={saves} resume={startSolo} />
             <div style={{ display:"flex", gap:10, marginTop:16 }}>
               <Magnet padding={50} magnetStrength={5} style={{ flex:1, display:"block" }}>
@@ -1941,6 +1972,7 @@ function Home({ setMode, startSolo }) {
 
         </section>
 
+        <Career profile={profile} daily={daily} visits={visits}/>
         <SupportPopup variant="entry" />
         <section data-reveal aria-label="Featured strategy">
           <HubSectionTitle right={<a className="c" href="/updates" style={{color:"#fca5a5",fontSize:14}}>Latest updates →</a>}>AnimeVS Insights</HubSectionTitle>
@@ -2156,7 +2188,7 @@ function AbilityChip({ ability, small, on }) {
   if (!ability) return null;
   const lit = on === true, dim = on === false;
   return (
-    <div title={lit ? "Active" : dim ? "Not active yet" : undefined} style={{ display:"inline-flex", alignItems:"center", gap:6, padding: small?"2px 8px":"4px 10px", borderRadius:8,
+    <div className="abilityDetails" title={lit ? "Active" : dim ? "Not active yet" : undefined} style={{ display:"inline-flex", alignItems:"center", gap:6, padding: small?"2px 8px":"4px 10px", borderRadius:8,
       background: lit ? "rgba(168,85,247,0.26)" : "rgba(168,85,247,0.12)", border: lit ? "1px solid rgba(216,180,254,0.9)" : dim ? "1px dashed rgba(168,85,247,0.4)" : "1px solid rgba(168,85,247,0.4)",
       boxShadow: lit ? "0 0 12px -2px rgba(168,85,247,0.8)" : "none", opacity: dim ? 0.72 : 1, maxWidth:"100%" }}>
       {lit && <span className="c" style={{ fontSize:10, fontWeight:800, color:"#e9d5ff", letterSpacing:"0.08em" }}>ON</span>}
@@ -2378,7 +2410,7 @@ function SharedResultView({ setMode }) {
   return (
     <div className="tIn" style={{ maxWidth:640, margin:"0 auto" }}>
       <div className="c" style={{ textAlign:"center", fontSize:13, color:"#a8a29e", marginBottom:16, textTransform:"uppercase", letterSpacing:"0.15em" }}>
-        A friend's animeVS run
+        A friend's animeVS run · {decoded.version==='R2'?SEASON:'Legacy · difficulty unknown'}
       </div>
       <div className="slam" style={{ position:"relative", overflow:"hidden", borderRadius:16, padding:32, marginBottom:20,
         border: champion?`1px solid ${RED}`:"1px solid rgba(255,255,255,0.12)",
@@ -2416,6 +2448,52 @@ function SharedResultView({ setMode }) {
   );
 }
 
+// Practice runs stay local to the recap and never trigger XP or session reports.
+function Debrief({team,run}) {
+  const [trial,setTrial]=useState(team);
+  const target=run.champion ? run.rungs.reduce((a,b)=>margin(a)<margin(b)?a:b) : run.rungs[run.reached];
+  function margin(r){return Math.round(r.me.total)-Math.round(r.them.total)}
+  const seats=team.slice().sort((a,b)=>seatRating(b.character,b.roleId)-seatRating(a.character,a.roleId));
+  const fit=m=>m.character.name+" ("+seatRating(m.character,m.roleId)+")";
+  const edge=target.them.edgeDetails[0];
+  const ids=new Set(team.map(m=>m.character.id));
+  const pair=DUOS.find(([a,b])=>ids.has(a)!==ids.has(b));
+  const best=useMemo(()=>{
+    let best=null;
+    for(let i=0;i<team.length;i++)for(let j=i+1;j<team.length;j++){
+      const swap=team.slice();
+      swap[i]={...team[i],character:team[j].character};
+      swap[j]={...team[j],character:team[i].character};
+      const delta=margin(resolveRung(swap,target))-margin(target);
+      if(delta>0 && (!best || delta>best.delta)) best={delta,swap,names:team[i].character.name+" and "+team[j].character.name};
+    }
+    return best;
+  },[team,target]);
+  const firstLoss=LADDER.find(r=>!resolveRung(trial,r).cleared);
+  return <section className="career c">
+    <b>{SEASON} · {run.champion?"Closest win":"Stopped at rung "+target.rung} · {target.title}</b>
+    <p>{Math.round(target.me.total)} vs {Math.round(target.them.total)} · {run.champion?margin(target)+" points ahead":-margin(target)+" more points needed to pass"}</p>
+    <p>Highest and lowest role-adjusted ratings: {fit(seats[0])} and {fit(seats.at(-1))}.</p>
+    {edge && <p>Strongest rival counter: {edge.label} (+{edge.bonus}).</p>}
+    {pair && <p>Pair to watch next time: {byId(pair[0]).name} + {byId(pair[1]).name} ({pair[2]}, +{DUO_BONUS}).</p>}
+    <p>{best?"Swap "+best.names+" to improve your margin by "+best.delta+" on rung "+target.rung+".":"No single role swap improves your margin on this rung."}</p>
+    <details>
+      <summary>Try again with this team · practice</summary>
+      <p>Swap roles to replay all ten matchups. Your official result and XP stay the same.</p>
+      {best && <button className="careerBtn" onClick={()=>setTrial(best.swap)}>Try suggested swap</button>}
+      {trial.map((m,i)=><label key={m.roleId} style={{display:"grid",gridTemplateColumns:"40% 60%",alignItems:"center"}}>
+        {roleById(m.roleId).name}
+        <select className="careerBtn" value={m.character.id} onChange={e=>{
+          const other=trial.findIndex(t=>t.character.id===e.target.value);
+          setTrial(trial.map((t,k)=>({...t,character:trial[k===i?other:k===other?i:k].character})));
+        }}>{team.map(t=><option key={t.character.id} value={t.character.id}>{t.character.name}</option>)}</select>
+      </label>)}
+      <p aria-live="polite">Practice · {firstLoss?firstLoss.rung-1:10}/10 cleared · target margin {margin(resolveRung(trial,target))}</p>
+      <button className="careerBtn" onClick={()=>setTrial(team)}>Restore original roles</button>
+    </details>
+  </section>
+}
+
 function ClimbResult({ team, onReplay, replayLabel }) {
   const run = useMemo(() => {
     let reached = 0;
@@ -2429,8 +2507,12 @@ function ClimbResult({ team, onReplay, replayLabel }) {
   }, [team]);
   const { rungs, reached, champion } = run;
   const [phase, setPhase] = useState("battle"); // battle | results
+  const recorded=React.useRef(false);
+  const kind=replayLabel==="NEW SPIN"?"spin":"draft";
   React.useEffect(() => {
-    recordRun({ key: team.map((m) => m.character.id).join("|"), reached, champion, kind: replayLabel === "NEW SPIN" ? "spin" : replayLabel === "NEW DRAFT" ? "draft" : "" });
+    if(recorded.current)return;
+    recorded.current=true;
+    recordRun({reached,champion,kind,pairs:activeDuos(team).length});
   }, [run]);
   const [copied, setCopied] = useState(false);
   const resRef = React.useRef(null);
@@ -2485,6 +2567,8 @@ function ClimbResult({ team, onReplay, replayLabel }) {
           </div>
         </div>
       </div>
+      <Debrief team={team} run={run}/>
+      <ResultCard team={team} reached={reached} mode={kind.toUpperCase()} role={roleById}/>
       <nav aria-label="Advice for your next run" className="c" style={{display:"flex",flexWrap:"wrap",gap:14,marginBottom:18,fontSize:16}}>
         <a style={{color:"#fca5a5"}} href={"/guides/ladder#rung-"+Math.min(reached+1,LADDER.length)}>{champion?"Review the final squad":"Scout "+LADDER[reached]?.title}</a>
         <a style={{color:"#fca5a5"}} href={replayLabel==="NEW DRAFT"?"/insights/draft-strategy":"/guides/synergy"}>{replayLabel==="NEW DRAFT"?"Compare three draft strategies":"Find synergy pairs"}</a>
@@ -2806,7 +2890,7 @@ function useReel(seedBase) {
     playSpinStart();
     setSpinning(true);
     let ticks = 0;
-    const totalTicks = 13;
+    const totalTicks = fastReel() ? 2 : 13;
     const iv = timer.current = setInterval(() => {
       setReelFace(pool[(Math.random()*pool.length)|0]);
       playSpinTick(ticks / totalTicks);
@@ -2844,6 +2928,7 @@ function SpinMode({initial}) {
   const [helpOpen, setHelpOpen] = useState(!seenHelp);
 
   function spin() {
+    beginPlay();
     if (current || allFilled) return;
     const pool = CHARACTERS.filter((c) => !takenIds.includes(c.id));
     run(pool, () => {
@@ -2852,6 +2937,7 @@ function SpinMode({initial}) {
     });
   }
   function discardAndReroll() {
+    beginPlay();
     if (!current || spinning) return;
     if (rerollsUsed >= MAX_REROLLS) return;
     // The fighter being thrown away is left out, so a reroll is never wasted on the same one.
@@ -2864,6 +2950,7 @@ function SpinMode({initial}) {
     });
   }
   function placeInto(roleId) {
+    beginPlay();
     if (!current) return;
     setTeam((t) => ({ ...t, [roleId]: { character: current, roleId } }));
     playPlaceTone();
@@ -2871,7 +2958,7 @@ function SpinMode({initial}) {
   }
   function reset() { setTeam({}); setCurrent(null); setSpinCount(0); setRerollsUsed(0); setPhase("play"); }
 
-  usePlaySession("spin", phase==="play", phase==="done");
+  const beginPlay=usePlaySession("spin", phase==="play", phase==="done");
   const status = useSoloSave("spin", {seed, team, current, spinCount, rerollsUsed}, spinning, phase);
   if (phase === "done") return <ClimbResult team={finalTeam} onReplay={reset} replayLabel="NEW SPIN" />;
 
@@ -2930,10 +3017,11 @@ function SpinMode({initial}) {
   return (
     <>
       {status}
+      <RunBar roles={ROLES} team={team} left={MAX_REROLLS-rerollsUsed} />
       <SpinStage
         title="Spin Mode" subtitle="One fighter per spin — take it or risk another."
         team={team} activeChar={current} onPlace={placeInto}
-        allFilled={allFilled} onClimb={() => setPhase("done")}
+        allFilled={allFilled} onClimb={() => {beginPlay();setPhase("done")}}
         reelArea={reelArea} belowReel={belowReel}
         filledCount={filledCount}
         footNote={`Rerolls left: ${rerollsLeft}/${MAX_REROLLS} · Roles filled: ${filledCount}/${ROLES.length}`}
@@ -3003,6 +3091,7 @@ function DraftMode({initial}) {
   }
 
   function spin() {
+    beginPlay();
     if (current || options || allFilled) return;
     const pool = CHARACTERS.filter((c) => !takenIds.includes(c.id));
     run(pool, () => {
@@ -3011,6 +3100,7 @@ function DraftMode({initial}) {
     });
   }
   function reroll() {
+    beginPlay();
     if (!options || spinning) return;
     if (rerollsUsed >= MAX_REROLLS) return;
     const pool = CHARACTERS.filter((c) => !takenIds.includes(c.id));
@@ -3034,10 +3124,12 @@ function DraftMode({initial}) {
     });
   }
   function choose(c) {
+    beginPlay();
     if (spinning || !canAfford(c)) return; // reserve-aware guard
     setCurrent(c); setOptions(null);
   }
   function placeInto(roleId) {
+    beginPlay();
     if (!current) return;
     setTeam((t)=>({ ...t, [roleId]: { character: current, roleId } }));
     playPlaceTone();
@@ -3050,7 +3142,7 @@ function DraftMode({initial}) {
     setRerollsUsed(0); setRerollNonce(0); setPhase("play");
   }
 
-  usePlaySession("draft", phase==="play", phase==="done");
+  const beginPlay=usePlaySession("draft", phase==="play", phase==="done");
   const status = useSoloSave("draft", {seed, team, current, spinCount, rerollsUsed, options, rerollNonce}, spinning, phase);
   if (phase === "done") return <ClimbResult team={finalTeam} onReplay={reset} replayLabel="NEW DRAFT" />;
 
@@ -3084,6 +3176,16 @@ function DraftMode({initial}) {
               Keeping {reserveNeeded} cr in reserve so you can fill your last {slotsAfterThis} role{slotsAfterThis===1?"":"s"}.
             </div>
           )}
+          <details className="c comparePicks">
+            <summary>Compare best open roles</summary>
+            {options.map(c=>{
+              const open=ROLES.filter(r=>!team[r.id]).sort((a,b)=>seatRating(c,b.id)-seatRating(c,a.id));
+              const best=open[0];
+              if(!best)return null;
+              return <div key={c.id}><b>{c.name}</b><span>{best.name} · {seatRating(c,best.id)} pts</span><span>{canAfford(c)?c.cost+" cr":"Over budget"}</span></div>
+            })}
+            <small>Includes role bonuses. Team effects and counters depend on the matchup.</small>
+          </details>
           <div className="draftOptions" style={{ display:"flex", flexDirection:"column", gap:7 }}>
             {options.map((c)=>{
               const tooPricey = !canAfford(c);
@@ -3172,6 +3274,7 @@ function DraftMode({initial}) {
   return (
     <>
       {status}
+      <RunBar roles={ROLES} team={team} left={MAX_REROLLS-rerollsUsed} budget={remaining}/>
       <SpinStage
         title="Draft Mode" subtitle="Pick one fighter, then choose a role." accent="#3b82f6"
         hud={<div style={{ marginTop:10 }}>
@@ -3179,7 +3282,7 @@ function DraftMode({initial}) {
           <div style={{ height:7, borderRadius:99, background:"rgba(255,255,255,0.10)", overflow:"hidden" }}><div style={{ width:`${Math.max(0, Math.min(100, (remaining / BUDGET) * 100))}%`, height:"100%", background:"#3b82f6", borderRadius:99, transition:"width .3s" }} /></div>
         </div>}
         team={team} activeChar={current} onPlace={placeInto}
-        allFilled={allFilled} onClimb={() => setPhase("done")}
+        allFilled={allFilled} onClimb={() => {beginPlay();setPhase("done")}}
         reelArea={reelArea} belowReel={belowReel}
         filledCount={filledCount}
         footNote={`Budget ${BUDGET - placed.reduce((s,x)=>s+x.cost,0)} left · Roles filled: ${filledCount}/${ROLES.length}`}

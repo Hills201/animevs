@@ -5,6 +5,11 @@
 // Each entry: [date, title, [items]]. Items may contain simple HTML (<a>, <b>);
 // the home screen strips the tags and shows plain text.
 export const UPDATES = [
+  ["1 January 2027", "Career badges, rematches and practice runs", [
+    "Open Career below the game modes to track Ladder 2, earn badges and follow your visit, solo and Daily streaks.",
+    "Test role swaps on your results screen without changing XP. Save your team as a PNG or invite your rival to another Versus match.",
+    "Blind Draft now restores picks and rerolls in the same tab. Some rival squads have new names. Their lineups and difficulty are unchanged."
+  ]],
   ["1 January 2027", "A tougher solo ladder", [
     "Spin and Draft still open against the same Hashira squad. Rivals on rungs 2 to 10 now hit harder, especially from Cursed Elite onwards.",
     "The budget stays at 50 credits. See <a href='/guides/ladder'>every rival multiplier</a> and the new results from <a href='/insights/draft-strategy'>1,500 simulated drafts</a>."
