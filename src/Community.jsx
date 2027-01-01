@@ -32,7 +32,9 @@ export function usePlaySession(mode,playing,finished){
   useEffect(()=>{
     if(finished) {current.current?.end(true);return}
     if(!playing || !Object.hasOwn(modes,mode)) {current.current?.end(false);return}
-    if(current.current) return;
+  },[mode,playing,finished]);
+  function begin(){
+    if(!playing || finished || !Object.hasOwn(modes,mode) || current.current) return;
     let active=0,last=performance.now(),input=last,visible=!document.hidden;
     const share=enabled();
     const tick=()=>{
@@ -64,8 +66,9 @@ export function usePlaySession(mode,playing,finished){
     window.addEventListener("pagehide",hide);
     document.addEventListener("visibilitychange",tick);
     for(const type of ["pointerdown","keydown","scroll"])window.addEventListener(type,touch,{passive:true});
-  },[mode,playing,finished]);
-  useEffect(()=>()=>current.current?.end(false),[]);
+  }
+  React.useLayoutEffect(()=>()=>current.current?.end(false),[]);
+  return begin;
 }
 
 function Summary({rows}){
@@ -80,6 +83,7 @@ function Summary({rows}){
 export default function Community(){
   const [shared,setShared]=useState(enabled),[rows,setRows]=useState(null),[error,setError]=useState(false);
   const [stats,setStats]=useState(local);
+  useEffect(()=>{setStats(local())},[]);
   useEffect(()=>{
     let live=true;
     rpc("avs_community_v1").then(list=>{
@@ -92,7 +96,7 @@ export default function Community(){
   }));
   return <section id="community" className="c" style={{padding:16,borderRadius:14,border:"1px solid #35353d",marginTop:18,color:"#e7e5e4",fontSize:16,lineHeight:1.45}}>
     <h2 className="a" style={{fontSize:23,margin:0,fontWeight:400}}>Community stats</h2>
-    <p style={{margin:"5px 0",color:"#c1bdba"}}>Last 30 full days (UTC) · Optional reports from players. Each mode appears after 10 sessions. A replay or resume starts a new session.</p>
+    <p style={{margin:"5px 0",color:"#c1bdba"}}>Last 30 full days (UTC) · Optional reports from players. Each mode appears after 10 sessions. Sessions start with your first play action, including on replays and resumes.</p>
     <div aria-live="polite">{error?"Community totals are unavailable. Your personal stats still work.":!rows?"Loading totals…":rows.length?<Summary rows={rows}/>:"No mode has reached 10 shared sessions yet."}</div>
     {(rows||shared)&&<label style={{display:"block",padding:"12px 0",cursor:"pointer"}}><input type="checkbox" checked={shared} onChange={e=>{
       try{localStorage.setItem(consentKey,e.target.checked?"yes":"no");setShared(enabled())}catch{setError(true)}
