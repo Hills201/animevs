@@ -1,3 +1,4 @@
+import {usePlaySession} from "./Community.jsx";
 // Versus: blind-draft rooms + live Auction. This whole file (and the Supabase
 // client it pulls in) is code-split: it only downloads when someone opens
 // Versus or follows a ?room= link, so it never slows down the home screen.
@@ -103,6 +104,7 @@ function PresenceDot({ label, ready }) {
 // then both teams reveal and higher total wins. Uses spin-to-build for the team.
 function PvpMode() {
   const [stage, setStage] = useState("menu"); // menu | build | reveal
+  usePlaySession("blind",stage==="build",stage==="reveal");
   const [oppTeam, setOppTeam] = useState(null); // decoded opponent, set only once both sides have locked
   const [myTeam, setMyTeam] = useState({});     // roleId -> {character, roleId}
   const [pvpLocked, setPvpLocked] = useState(false);
@@ -526,6 +528,7 @@ function VersusMode() {
     <div className="tIn" style={{ maxWidth:640, margin:"0 auto" }}>
       <div className="a" style={{ fontSize:28, color:"#f5f5f4", marginBottom:6 }}>VERSUS</div>
       <p className="c" style={{ fontSize:15, color:"#a8a29e", marginBottom:20 }}>Two players, one live room. Choose how you want to build.</p>
+      <p className="c"><a href="/guides/auction-strategy" style={{color:"#fca5a5"}}>Auction bidding guide</a> · <a href="/guides/scoring" style={{color:"#fca5a5"}}>Blind Draft scoring</a></p>
       <div style={{ display:"flex", flexDirection:"column", gap:14 }}>
         {cards.map((c) => (
           <button key={c.id} onClick={() => setVariant(c.id)} className="hov"
@@ -580,6 +583,7 @@ function AuctionMode({ onExit }) {
   const { spinning, reelFace, settleKey, run } = useReel(7);
 
   const s = row ? row.state : null;
+  usePlaySession("auction",!!s && !["lobby","done"].includes(s.phase),s?.phase==="done");
   const other = me ? auctionOther(me) : null;
   const key = s ? auctionKey(s) : "";
 

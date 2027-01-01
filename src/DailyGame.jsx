@@ -1,3 +1,4 @@
+import {usePlaySession} from "./Community.jsx";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import SupportPopup from "./SupportPopup.jsx";
 import {
@@ -185,6 +186,7 @@ export default function DailyGame({ characters }) {
   const won = guesses.some((g) => g.id === answer.id);
   const out = !won && guesses.length >= GUESSES;
   const done = won || out;
+  usePlaySession("daily",!done,done);
   const doneOnLoad = useRef(done);
   // A streak only counts while it is alive: finished today, or yesterday with today still to play.
   const streak = save.lastResultDay === today || save.lastResultDay === today - 1 ? (save.streak || 0) : 0;
@@ -235,7 +237,7 @@ export default function DailyGame({ characters }) {
             Daily · Puzzle #{today}
           </div>
           <div className="c" style={{ fontSize:13, color:"#a8a29e", marginTop:2 }}>
-            One character. {GUESSES} guesses. Everyone gets the same one.
+            One character. {GUESSES} guesses. Everyone gets the same one. <a href="/guides/daily-strategy" style={{color:"#fca5a5"}}>Opening guesses and clue guide</a>
           </div>
         </div>
         <div style={{ textAlign:"right", flexShrink:0 }}>
