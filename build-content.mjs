@@ -456,7 +456,7 @@ ${threats.length ? `<p><b>Their counters you can block:</b> ${threats.map(({ e, 
 shell({
   file: "guides/ladder.html", canonical: "/guides/ladder", active: "/guides",
   title: "AnimeVS ladder guide | All 10 teams and how to beat them",
-  description: "Scout every rival from the Hashira to the Gods of Destruction. Compare each team's tags, scoring multiplier and affordable counter picks.",
+  description: "Scout every rival from Slayers & Demons to Cosmic Rivals. Compare each team's tags, scoring multiplier and affordable counter picks.",
   body: `${crumbs(["/", "Home"], ["/guides", "Guides"], [null, "Ladder"])}
 <h1>The 10-rung ladder</h1>
 <p class="lede">In Spin and Draft, your team climbs ten opponent teams in a fixed order. Each is a hand-picked squad of seven well-known fighters from a single anime, and each has its own multiplier. You keep climbing until you lose a fight or clear the top.</p>
@@ -603,9 +603,9 @@ shell({
 <ul>
 <li>Whether you have already seen each mode's how-to-play pop-up.</li>
 <li>Your Daily puzzle progress and streak.</li>
-<li>Your record from Spin and Draft runs: rank, XP, best rung and run counts.</li>
+<li>Your record from Spin and Draft runs: rank, XP, best rung, season totals, badges and the eight most recent solo finishes per ladder version. Visit and solo streaks use UTC dates. Fast spins are a local preference.</li>
 <li>When the Ko-fi support message was last shown, so it does not appear too often.</li>
-<li>While you are in a live room, which seat you hold and which fighters you have placed, so a page reload does not lose your place. The seat is held with a random key made up by your browser tab; it is sent to the room database only to prove the seat is yours, and it says nothing about you.</li>
+<li>While you are in a live room, which seat you hold and which fighters you have placed, plus your current Blind Draft fighter and rerolls, so a page reload does not lose your place. A rematch shares a fresh room code with listeners in the previous room. The seat is held with a random key made up by your browser tab; it is sent to the room database only to prove the seat is yours, and it says nothing about you.</li>
 </ul>
 <p>You can clear all of this at any time from your browser's site-data settings.</p>
 <h2>Live Versus rooms</h2>
@@ -626,7 +626,7 @@ shell({
  }catch{unavailable()}};
 })();
 </script>
-<p>The game saves activity totals and the first play date on this browser. The Community panel lets you clear those totals. Sessions count each visit to a playable mode, including replays and resumes. We ignore unfinished visits shorter than two seconds. Time stops while hidden or after a minute without input, with a one-hour cap. Live matches count each participating browser separately.</p>
+<p>The game saves activity totals and the first play date on this browser. The Community panel lets you clear those totals. Sessions begin with a gameplay action such as spinning, placing, bidding or guessing. Resuming and playing again starts another session. We ignore unfinished visits shorter than two seconds. Time stops while hidden or after a minute without input, with a one-hour cap. Live matches count each participating browser separately.</p>
 <p>Sharing gameplay is separate and off by default. If enabled under <a href="/#community">Community</a>, a session sends its mode, completion flag, active seconds and whether this browser played on a previous UTC day to Supabase. The counter only stores daily sums by mode. No player identifier, team, guess or room code is included in the summary. Hosting providers may process network information to deliver requests. Only the previous 30 full days are displayed, with at least ten sessions per mode. Older totals expire on the next submission. Reports are voluntary and may be incomplete or inaccurate. Turn sharing off at any time to stop new contributions.</p>
 <p>We use Vercel Web Analytics and Vercel Speed Insights to understand how many people visit and how fast the site loads. These collect aggregated page-view and performance information such as the page visited, referrer, country, browser and device type. They are designed not to use cookies or to track individuals across sites.</p>
 <h2>The feedback form</h2>
@@ -1007,7 +1007,6 @@ ${autoFilled ? `<li>${Math.round(100 * autoFilled / players)}% of players ended 
   const wallIdx = Math.min(modeRung, LADDER.length - 1);          // the rung most teams fall at
   const wall = LADDER[wallIdx];
   const counterAvg = stats.counters.map(per);
-  const easiestCounters = counterAvg.indexOf(Math.max(...counterAvg));
 
   // ── the walkthrough team, rung by rung, and its best single swap ──
   const ex = example;
@@ -1112,9 +1111,9 @@ ${table(["SS-tier picks", "Best total rating possible", "Compared with the best"
 <p>The striking thing is how flat it is. With anywhere from ${starFlat[0].k} to ${starFlat[starFlat.length - 1].k} SS-tier picks, the best possible total stays within ${starBest.total - Math.min(...starFlat.map((x) => x.total))} points. Cost tracks rating closely, so whatever extra rating a star brings is paid back by a cheaper fighter in another seat. Stars do not buy a higher total. ${starCliff ? `And there is a limit: at ${starCliff.k} the total falls by ${starBest.total - starCliff.total} points, because the remaining seats have to be filled from the very bottom of the roster.` : ""}</p>
 <p><b>Instead:</b> spend on fit, not on tier. Since the raw total hardly changes, the points that separate teams are the role fit, counters and pairs from the other mistakes on this page. The <a href="/guides/budget-strategy">budget guide</a> lists the best value at each price.</p>
 <h2>4. Not planning for rung ${wall.rung}</h2>
-<p>In the test, ${modeShare}% of well-seated teams cleared exactly ${modeRung} rungs, which means rung ${wall.rung}, ${rungName(wall)}, is where they fell. Two things happen there at once. The rival's average score steps up to ${per(stats.theirs[wallIdx]).toFixed(0)}, from ${per(stats.theirs[Math.max(wallIdx - 1, 0)]).toFixed(0)} on the rung before. And the average team's counter income drops to ${fmt1(counterAvg[wallIdx])} points, when it was ${fmt1(counterAvg[Math.max(wallIdx - 1, 0)])} on the rung before and ${fmt1(counterAvg[easiestCounters])} against rung ${LADDER[easiestCounters].rung}.</p>
+<p>In the test, ${modeShare}% of well-seated teams cleared exactly ${modeRung} rungs, which means rung ${wall.rung}, ${rungName(wall)}, is where they fell. The rival averaged ${per(stats.theirs[wallIdx]).toFixed(0)} points, compared with ${per(stats.theirs[Math.max(wallIdx - 1, 0)]).toFixed(0)} on the previous rung. Your team's average counter points went from ${fmt1(counterAvg[Math.max(wallIdx - 1, 0)])} to ${fmt1(counterAvg[wallIdx])}. Compare the two total scores below to see why counters alone do not decide the fight.</p>
 ${table(["Rung", "Rival squad", "Average team's score", "Of which counters", "Rival's score"], LADDER.map((r, k) => [String(r.rung), rungName(r), per(stats.mine[k]).toFixed(0), fmt1(counterAvg[k]), per(stats.theirs[k]).toFixed(0)]), ["n", "", "n", "n", "n"])}
-<p>An average team is comfortably ahead on the early rungs and behind from rung ${wall.rung} on. The teams that get through are the ones carrying counters that still pay against that particular squad.</p>
+<p>These are averages across all tested squads. Your own margin depends on your role choices, abilities, pairs and counters.</p>
 <p><b>Instead:</b> read the rung ${wall.rung} entry in the <a href="/guides/ladder">ladder guide</a> before you draft, and keep a seat for a fighter whose tags pay there.</p>
 <h2>5. Taking a weak fighter to complete a pair</h2>
 <p>A synergy pair pays +${DUO_BONUS}. That is real, but it is a fixed amount, and it is easy to give back more than it pays. Of the ${DUOS.length} pairs in the game, ${lopsided} have partners more than ${DUO_BONUS} rating points apart, and only ${strongDuos} have both partners at or above the S-tier average. Taking the weaker half of a lopsided pair into a seat that does not suit them can cost the 25 points of a signature fit to gain ${DUO_BONUS}.</p>

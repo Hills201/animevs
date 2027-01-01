@@ -18,6 +18,8 @@
  *
  * Exits non-zero on failure, so it can gate a deploy.
  */
+import assert from "node:assert/strict";
+import {advance, streak, updateCareer, SEASON} from "./src/progress.js";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -376,6 +378,21 @@ for (let i = 0; i < 1500; i++) {
 if (n && full / n > 0.05) fail(`ladder too easy: ${(100 * full / n).toFixed(1)}% of random teams clear it (want under 5%)`);
 
 // ── 7. codec roundtrip ────────────────────────────────────────────────────
+// UTC streaks, repeat visits, a skipped day and bounded season history.
+const once=advance(null, 10);
+assert.equal(advance(once, 10).count, 1);
+const twice=advance(once, 11);
+assert.equal(streak(twice,12),2);
+assert.equal(streak(twice,13),0);
+assert.deepEqual(advance(twice,13),{day:13,count:1,best:2});
+const legacy={xp:123,champions:2};
+for(let i=0;i<9;i++)updateCareer(legacy,"draft",i,false,0);
+updateCareer(legacy,"spin",10,true,2);
+assert.equal(legacy.xp,123);
+assert.equal(legacy.champions,2);
+assert.equal(legacy.seasons[SEASON].spin.crowns,1);
+assert.equal(legacy.seasons[SEASON].draft.best,8);
+assert.equal(legacy.seasons[SEASON].recent.length,8);
 let checks = 0, broken = 0;
 for (let i = 0; i < 400; i++) {
   const t = randomLegalTeam();
@@ -384,7 +401,12 @@ for (let i = 0; i < 400; i++) {
   checks++;
   if (!tc || tc.error || tc.team.some((m, j) => m.character.id !== t[j].character.id || m.roleId !== t[j].roleId)) broken++;
   for (const reached of [0, 1, 7, 10]) {
-    const rr = decodeResult(encodeResult(t, reached));
+    const encoded = encodeResult(t, reached);
+    const rr = decodeResult(encoded);
+    assert.equal(rr.version,"R2");
+    const old = decodeResult("R1"+encoded.slice(2));
+    assert.equal(old.version,"R1");
+    assert.equal(old.reached,reached);
     checks++;
     if (!rr || rr.error || rr.reached !== reached ||
         rr.team.some((m, j) => m.character.id !== t[j].character.id || m.roleId !== t[j].roleId)) broken++;
