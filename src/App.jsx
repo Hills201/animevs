@@ -1731,7 +1731,7 @@ function Home({ setMode, startSolo }) {
   const champion = best >= LADDER.length;
   const nextRung = champion ? LADDER[LADDER.length - 1] : LADDER[best];
   const nextTeam = nextRung.team.map(byId).filter(Boolean);
-  const spot = CHARACTERS[daily.today % CHARACTERS.length];
+  const spot = CHARACTERS[Math.floor(Date.now() / (7 * 864e5)) % CHARACTERS.length];
   const spotRole = spot.role ? roleById(spot.role) : null;
   const avgRung = profile.runs ? (profile.reachedSum / profile.runs).toFixed(1) : "–";
   const firstTime = profile.runs === 0;
@@ -1764,7 +1764,7 @@ function Home({ setMode, startSolo }) {
 
   return (
     <div ref={root} className="hub" style={{ position:"relative", paddingBottom:96 }}>
-      <SupportPopup variant="entry" />
+
       <style>{`
         @keyframes hubDriftA{0%,100%{transform:translate(-8%,-6%) scale(1)}50%{transform:translate(10%,8%) scale(1.15)}}
         @keyframes hubDriftB{0%,100%{transform:translate(8%,6%) scale(1.1)}50%{transform:translate(-10%,-8%) scale(.95)}}
@@ -1796,6 +1796,12 @@ function Home({ setMode, startSolo }) {
           Draft seven. Counter the rival. <ShinyText text="Climb ten rungs." color={RED} shineColor="#ffd9db" speed={2.4} delay={2.5} shineWidth={34} style={{ fontWeight:700 }} />
         </p>
 
+        <nav aria-label="Explore AnimeVS" className="c" style={{display:"flex",flexWrap:"wrap",gap:"8px 17px",margin:"0 2px 16px",fontSize:16,fontWeight:700}}>
+          <a href="/insights" style={{color:"#fca5a5"}}>Insights</a>
+          <a href="/insights#build" style={{color:"#e7e5e4"}}>30-credit team</a>
+          <a href="/guides/how-to-play" style={{color:"#e7e5e4"}}>How to play</a>
+          <a href="/updates" style={{color:"#e7e5e4"}}>Updates</a>
+        </nav>
         <div data-reveal style={{ display:"flex", alignItems:"center", gap:14, padding:14, borderRadius:16, border:"1px solid rgba(255,255,255,0.10)", background:"linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015))" }}>
           <div className="hub-ring" style={{ position:"relative", width:58, height:58, flexShrink:0, borderRadius:"50%", "--p": rank.pct * 3.6,
             background:`conic-gradient(${RED} calc(var(--p) * 1deg), rgba(255,255,255,0.10) 0)`, display:"grid", placeItems:"center" }}>
@@ -1933,6 +1939,19 @@ function Home({ setMode, startSolo }) {
 
         </section>
 
+        <SupportPopup variant="entry" />
+        <section data-reveal aria-label="Featured strategy">
+          <HubSectionTitle right={<a className="c" href="/updates" style={{color:"#fca5a5",fontSize:14}}>Latest updates →</a>}>AnimeVS Insights</HubSectionTitle>
+          <a href="/insights" className="hubBtn" style={{display:"block",padding:"20px 18px",borderRadius:16,background:"linear-gradient(120deg,#301922,#16151c 75%)",border:"1px solid #743039",color:"#fafaf9",textDecoration:"none"}}>
+            <div className="c" style={{fontWeight:700,color:"#fda4af",fontSize:13,letterSpacing:1.5}}>LADDER STUDY · 10,000 SIMULATED MATCHUPS</div>
+            <div className="a" style={{fontSize:28,lineHeight:1.2,margin:"9px 0"}}>Ten wins. Twenty credits left.</div>
+            <div className="c" style={{fontSize:17,lineHeight:1.4,color:"#d6d3d1"}}>A 30-credit squad won the last fight 913–912. Change one pick and see which upgrades cost the win.</div>
+            <div className="c" style={{fontSize:16,color:"#fca5a5",marginTop:12,fontWeight:700}}>See the team and test a swap →</div>
+          </a>
+          <nav aria-label="Featured guides" style={{display:"flex",flexWrap:"wrap",gap:"12px 20px",margin:"14px 0"}}>
+            {[["/guides/first-run","Your first draft"],["/guides/budget-strategy","Budget picks"],["/guides/ladder","Rival squads"],["/guides","All guides →"]].map(([url,label])=><a className="c" key={url} href={url} style={{fontSize:16,color:"#e7e5e4",textUnderlineOffset:4}}>{label}</a>)}
+          </nav>
+        </section>
         {/* record */}
         <section data-reveal>
         <HubSectionTitle right={<span className="c" style={{ fontSize:12, color:"#8c8681" }}>saved on this device</span>}>Your record</HubSectionTitle>
@@ -1952,7 +1971,7 @@ function Home({ setMode, startSolo }) {
 
         {/* spotlight */}
         <section data-reveal>
-        <HubSectionTitle right={<a href="/characters" className="c" style={{ fontSize:13, color:"#fca5a5", textDecoration:"none", fontWeight:700 }}>All {CHARACTERS.length} fighters →</a>}>Fighter spotlight</HubSectionTitle>
+        <HubSectionTitle right={<a href="/characters" className="c" style={{ fontSize:13, color:"#fca5a5", textDecoration:"none", fontWeight:700 }}>All {CHARACTERS.length} fighters →</a>}>Fighter of the week</HubSectionTitle>
         <SpotlightCard spotlightColor={TIER_COLOR[spot.tier] || "#ffffff"} intensity={0.16}
           style={{ padding:16, borderRadius:18, "--spotlight-card-surface":"transparent", "--spotlight-card-border":"rgba(255,255,255,0.12)", "--spotlight-card-shadow":"none",
             background:"linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.015))", display:"flex", gap:14, alignItems:"flex-start" }}>

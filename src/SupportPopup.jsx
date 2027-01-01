@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-// Ko-fi support popup. variant "entry" = first visit, "run" = after a finished run.
-// Caps: entry at most once every 5 hours (counted from when it appears); a run popup at most once per 10 min across all
-// popups; 14 days of quiet after someone taps through to Ko-fi. Never shown to bots.
+// Inline welcome banner and post-run dialog. A Ko-fi click pauses both for 14 days.
 const RED = "#ff2d35";
 const K_ENTRY = "avs_support_entry_until";
 const K_LAST = "avs_support_last_shown";
@@ -12,19 +10,8 @@ const ENTRY_EVERY = 5 * 36e5; // entry popup: at most once every 5 hours
 
 function read(k) { try { return Number(localStorage.getItem(k) || 0); } catch (e) { return 0; } }
 function write(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
-function isBot() {
-  try {
-    return !!navigator.webdriver || /bot|crawl|spider|slurp|adsbot|mediapartners|lighthouse|headless|prerender/i.test(navigator.userAgent || "");
-  } catch (e) { return false; }
-}
-
 const COPY = {
-  entry: {
-    emoji: "👋",
-    title: "Welcome to animeVS",
-    body: "It's free to play and built by one person. There are so many ideas and improvements still coming, so if you enjoy it, a small tip on Ko-fi helps keep it going.",
-    delay: 3500,
-  },
+  entry: { delay: 0 },
   run: {
     emoji: "☕",
     title: "Enjoying animeVS?",
@@ -40,11 +27,11 @@ export default function SupportPopup({ variant = "run" }) {
 
   useEffect(() => {
     const now = Date.now();
-    if (isBot() || now < read(K_CLICK)) return undefined;
+    if (now < read(K_CLICK)) return undefined;
     if (variant === "entry" && now < read(K_ENTRY)) return undefined;
-    if (now - read(K_LAST) < 10 * 60 * 1000) return undefined;
+    if (variant === "run" && now - read(K_LAST) < 10 * 60 * 1000) return undefined;
     const t = setTimeout(() => {
-      write(K_LAST, Date.now());
+      if (variant === "run") write(K_LAST, Date.now());
       if (variant === "entry") write(K_ENTRY, Date.now() + ENTRY_EVERY);
       setOpen(true);
     }, c.delay);
@@ -57,7 +44,7 @@ export default function SupportPopup({ variant = "run" }) {
   }
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open || variant === "entry") return undefined;
     const previous = document.activeElement;
     const controls = panel.current.querySelectorAll("button, a[href]");
     const first = controls[0], last = controls[controls.length-1];
@@ -78,9 +65,15 @@ export default function SupportPopup({ variant = "run" }) {
       window.removeEventListener("keydown", onKey);
       if (previous?.isConnected) previous.focus({preventScroll:true});
     };
-  }, [open]);
+  }, [open, variant]);
 
   if (!open) return null;
+  if (variant === "entry") return (
+    <aside className="c" aria-label="Support AnimeVS" style={{margin:"18px 0",padding:"4px 8px 4px 14px",display:"flex",gap:8,alignItems:"center",border:"1px solid #493829",borderRadius:12,background:"#201b17",color:"#e7e5e4",fontSize:15}}>
+      <span style={{flex:1}}>Enjoying AnimeVS? <a href="https://ko-fi.com/animevs" onClick={()=>close(true)} target="_blank" rel="noopener noreferrer" style={{color:"#fcd34d",fontWeight:700}}>Support on Ko-fi ↗</a></span>
+      <button type="button" aria-label="Dismiss support banner" onClick={()=>close(false)} style={{color:"#d6d3d1",fontSize:22,background:"transparent",border:0,width:44,height:44,cursor:"pointer"}}>×</button>
+    </aside>
+  );
   return (
     <div onClick={() => close(false)} style={{ position:"fixed", inset:0, zIndex:80, display:"flex", alignItems:"center", justifyContent:"center", padding:16, background:"rgba(5,5,8,0.72)", backdropFilter:"blur(4px)" }}>
       <div ref={panel} role="dialog" aria-modal="true" aria-label="Support animeVS" onClick={(e) => e.stopPropagation()} className="slam"

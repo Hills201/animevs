@@ -5,6 +5,10 @@
 // Each entry: [date, title, [items]]. Items may contain simple HTML (<a>, <b>);
 // the home screen strips the tags and shows plain text.
 export const UPDATES = [
+  ["1 January 2027", "A ladder clear with 20 credits to spare", [
+    "The first <a href='/insights'>AnimeVS Insights study</a> breaks down a 30-credit squad, four Damage picks and 10,000 simulated matchups.",
+    "The home screen now features strategy guides and a weekly fighter. A small support banner replaces the welcome dialog."
+  ]],
   ["30 December 2026", "Seven roles for both sides", [
     "Ladder rivals now fill every role once. We retuned all ten opponents and kept the mixed roster and 50-credit draft.",
     "Counter immunity now works even when only one side has it. Clutch grants half its bonus in Versus, rounded up.",
