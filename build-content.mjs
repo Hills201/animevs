@@ -265,7 +265,7 @@ shell({
   body: `${crumbs(["/", "Home"], [null, "Guides"])}
 <h1>animeVS guides</h1>
 <p class="lede">animeVS looks simple, since you pick seven fighters and put them in seven roles, but there is a lot of arithmetic underneath. These guides explain it, using the game's own live data so the numbers always match what you see in play.</p>
-<div class="box"><a href="/insights"><b>AnimeVS Insights</b></a> · See a 30-credit ladder clear and try four different picks in the final fight.</div>
+<div class="box"><a href="/insights"><b>AnimeVS Insights</b></a> · See a 30-credit December ladder clear and try four different picks in the final fight.</div>
 <p><a href="/insights/draft-strategy">Explore 1,500 simulated drafts</a> and compare three ways to choose a fighter.</p>
 <h2>All guides</h2>
 <div class="cards">${GUIDES.map(([h, t, d]) => `<a class="card" href="${h}"><h3>${t}</h3><p>${d}</p></a>`).join("")}
@@ -1216,7 +1216,7 @@ ${adUnit()}
 <p>The live Auction applies the same thinking to two players. Each player must keep $1 back for every seat still to fill after the one being bid on, so nobody can be bid out of a full team. If a rival cannot afford to raise, the lot sells immediately. And if ${AUCTION_MAX_DRY} lots in a row go unsold, the remaining seats are filled from the cheapest unclaimed fighters, handed out one at a time, turn about, so neither player takes all the better ones.</p>
 <p>The room itself is built so that two people acting in the same instant cannot corrupt it. Every action is checked against the exact state it was based on, so exactly one of two simultaneous bids lands and the other player sees the new price.</p>
 <h2>A ladder tested against luck</h2>
-<p>The rival squads are scaled from ×${Math.min(...boosts)} on rung 1 to ×${Math.max(...boosts).toFixed(2)} at the top. Those numbers are held in place by the automated balance tests the game ships with. Well over a thousand random teams are sent up the ladder and fewer than one in twenty may clear it, while a carefully built team must still be able to reach the top. On 30 December we gave each rival seven distinct roles and adjusted each multiplier to account for its squad. A lower multiplier can still produce a tougher fight. <a href="/insights#study">Compare the results across 1,000 squads</a>.</p>
+<p>The rival squads are scaled from ×${Math.min(...boosts)} on rung 1 to ×${Math.max(...boosts).toFixed(2)} at the top. Those numbers are held in place by the automated balance tests the game ships with. Well over a thousand random teams are sent up the ladder and fewer than one in twenty may clear it, while a carefully built team must still be able to reach the top. In December we gave each rival seven distinct roles. On 1 January we increased the multipliers for rungs 2 through 10, keeping the opening fight unchanged. A lower multiplier can still produce a tougher fight. <a href="/insights#study">See the original December test across 1,000 squads</a>.</p>
 <h2>The Daily puzzle's clues</h2>
 <p>The Daily shows ${FACTS.COLUMNS.length} clues and used to have a seventh, the animation studio. It was removed for two reasons. It is trivia about the production rather than something a viewer knows about the character, and with it the puzzle became noticeably too easy. Gender stayed in even though most of the roster shares one value, because on the days it does not match it narrows the field sharply. Hair colour is always the character's first appearance, so the answer does not depend on which arc you are thinking of.</p>
 <p>The order of answers is fixed rather than reshuffled each cycle. Reshuffling sounds fairer, but it allows the same fighter to turn up at the end of one cycle and the start of the next, a few days apart.</p>
@@ -1287,7 +1287,7 @@ ${GUIDES.map(([h, l]) => `<li><a href="${h}">${esc(l)}</a></li>`).join("\n")}
 <a class="card" style="display:block" href="/insights/draft-strategy"><h3>Three strategies, 1,500 drafts</h3><p>Which wins more often, the highest rating, the best fit or the best value? Compare the clear rates and follow one draft pick by pick. →</p></a>
 <h2>How a 30-credit team cleared the ladder</h2>
 <p class="lede">Can you beat all ten rivals with 20 credits left over? We found a squad that won the last fight 913 to 912. Then we spent seven more credits on its Damage slot and lost.</p>
-<p class="muted small">December balance study · Simulated battles using the 30 December 2026 rules. These results describe a fixed version of the game and may change in later updates.</p>
+<p class="muted small">December balance study · Simulated battles using the 30 December 2026 rules. The solo ladder got harder on 1 January. For current results, see the <a href="/insights/draft-strategy">new draft study</a>.</p>
 <nav aria-label="In this study"><a href="#build">The team</a> · <a href="#swap">Test a swap</a> · <a href="#study">10,000 matchups</a> · <a href="#roles">Role changes</a> · <a href="#method">Method</a></nav>
 <h2 id="build">The 30-credit clear</h2>
 <p>Start with the three friends from Shiganshina. Eren, Armin and Mikasa form three distinct pairs, worth 36 points together. Add Zeke and his bond with Eren brings the total to 48. That gives four of the seven seats a purpose before you look at the opposition.</p>
@@ -1383,7 +1383,7 @@ ${table(["Fighter","Original","Reassigned","Seat gain"],[["Eren (Titan)","Damage
     ${table(["Rule","Mean rungs","Mean spend","Forced picks¹"],metrics.map(m=>[m.label,fmt(m.avg),fmt(m.spent),m.forced+"/500"]))}
     <p class="small muted">¹ Runs with at least one draw where the game had to offer a cheap replacement because all five options would have broken the reserve rule.</p>
     <p>The two top-scoring approaches spent an average of ${fmt(metrics[0].spent)} and ${fmt(metrics[1].spent)} credits. The bargain strategy left ${fmt(BUDGET-metrics[2].spent)} unused. Credits only buy the next pick. You get no bonus for taking them into the final fight.</p>
-    <p>That distinction matters if you have seen our <a href="/insights#build">30-credit ladder clear</a>. That squad was deliberately assembled for overlapping bonds and tags. Buying the cheapest source of placement points on every turn makes no such promise.</p>
+    <p>That distinction matters if you have seen our <a href="/insights#build">December 30-credit ladder clear</a>. That squad was deliberately assembled for overlapping bonds and tags. Buying the cheapest source of placement points on every turn makes no such promise.</p>
     ${exampleTable}
     <h2>Try it in your next run</h2>
     <ol><li>Compare each affordable fighter in their strongest remaining seat. Use the <a href="/guides/tier-list">role rankings</a> for close calls.</li>
