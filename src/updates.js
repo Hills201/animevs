@@ -5,6 +5,10 @@
 // Each entry: [date, title, [items]]. Items may contain simple HTML (<a>, <b>);
 // the home screen strips the tags and shows plain text.
 export const UPDATES = [
+  ["1 January 2027", "A tougher solo ladder", [
+    "Spin and Draft still open against the same Hashira squad. Rivals on rungs 2 to 10 now hit harder, especially from Cursed Elite onwards.",
+    "The budget stays at 50 credits. See <a href='/guides/ladder'>every rival multiplier</a> and the new results from <a href='/insights/draft-strategy'>1,500 simulated drafts</a>."
+  ]],
   ["1 January 2027", "Three ways to spend 50 credits", [
     "Compare three strategies across <a href='/insights/draft-strategy'>1,500 simulated drafts</a>. Find advice for your next opponent on the results screen.",
     "See your active play time by mode under Community. Sharing session summaries is optional."
